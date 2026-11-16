@@ -38,10 +38,25 @@ class SOAP_MyExtension extends core_MyExtension
      *
      * @param  object   $objSOAPServer     SOAP Server Object
      */
-    public function SOAP_MyExtension($objSOAPServer)
+    public function __construct($objSOAPServer)
     {
-        parent::core_MyExtension();
+        parent::__construct();
         $this->objSOAPServer = $objSOAPServer;
+    }
+
+    // A request member, or NULL when the client did not send it
+    private static function _param($request, $name)
+    {
+        return (is_object($request) && isset($request->$name)) ? $request->$name : NULL;
+    }
+
+    // Send the SOAP fault for the last error
+    private function _fault()
+    {
+        $eMSG = parent::getError();
+        if (!is_array($eMSG)) $eMSG = array();
+        $eMSG = array_merge(array('fc' => 'ERROR', 'fm' => 'Unknown error', 'cn' => get_class($this), 'fd' => ''), $eMSG);
+        $this->objSOAPServer->fault($eMSG['fc'],$eMSG['fm'],$eMSG['cn'],$eMSG['fd'],'fault');
     }
 
     /**
@@ -64,11 +79,8 @@ class SOAP_MyExtension extends core_MyExtension
      */
     public function setCallWaiting($request)
     {
-        $return = parent::setCallWaiting($request->callWaiting);
-        if(!$return){
-            $eMSG = parent::getError();
-            $this->objSOAPServer->fault($eMSG['fc'],$eMSG['fm'],$eMSG['cn'],$eMSG['fd'],'fault');
-        }
+        $return = $this->applyCallWaiting(self::_param($request, 'callWaiting'));
+        if(!$return) $this->_fault();
         return array("return" => $return);
     }
 
@@ -87,13 +99,11 @@ class SOAP_MyExtension extends core_MyExtension
      */
     public function setCallMonitor($request)
     {
-        $return = parent::setCallMonitor($request->recordingIN_external, $request->recordingIN_internal,
-                                            $request->recordingON_demand, $request->recordingOUT_external,
-                                            $request->recordingOUT_internal, $request->recordingPriority);
-        if(!$return){
-            $eMSG = parent::getError();
-            $this->objSOAPServer->fault($eMSG['fc'],$eMSG['fm'],$eMSG['cn'],$eMSG['fd'],'fault');
-        }
+        $return = $this->applyCallMonitor(
+                            self::_param($request, 'recordingIN_external'), self::_param($request, 'recordingIN_internal'),
+                            self::_param($request, 'recordingON_demand'), self::_param($request, 'recordingOUT_external'),
+                            self::_param($request, 'recordingOUT_internal'), self::_param($request, 'recordingPriority'));
+        if(!$return) $this->_fault();
         return array("return" => $return);
     }
 
@@ -107,11 +117,8 @@ class SOAP_MyExtension extends core_MyExtension
      */
     public function setDoNotDisturb($request)
     {
-        $return = parent::setDoNotDisturb($request->doNotDisturb);
-        if(!$return){
-            $eMSG = parent::getError();
-            $this->objSOAPServer->fault($eMSG['fc'],$eMSG['fm'],$eMSG['cn'],$eMSG['fd'],'fault');
-        }
+        $return = $this->applyDoNotDisturb(self::_param($request, 'doNotDisturb'));
+        if(!$return) $this->_fault();
         return array("return" => $return);
     }
 
@@ -131,14 +138,11 @@ class SOAP_MyExtension extends core_MyExtension
      */
     public function setCallForward($request)
     {
-        $return = parent::setCallForward(
-                            $request->callForward,$request->phoneNumberCallForward,
-                            $request->callForwardUnavailable,$request->phoneNumberCallForwardUnavailable,
-                            $request->callForwardBusy,$request->phoneNumberCallForwardBusy);
-        if(!$return){
-            $eMSG = parent::getError();
-            $this->objSOAPServer->fault($eMSG['fc'],$eMSG['fm'],$eMSG['cn'],$eMSG['fd'],'fault');
-        }
+        $return = $this->applyCallForward(
+                            self::_param($request, 'callForward'), self::_param($request, 'phoneNumberCallForward'),
+                            self::_param($request, 'callForwardUnavailable'), self::_param($request, 'phoneNumberCallForwardUnavailable'),
+                            self::_param($request, 'callForwardBusy'), self::_param($request, 'phoneNumberCallForwardBusy'));
+        if(!$return) $this->_fault();
         return array("return" => $return);
     }
 }

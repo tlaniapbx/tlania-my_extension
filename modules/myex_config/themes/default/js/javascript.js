@@ -3,12 +3,10 @@ $(document).ready(
       $('#imgqrcode').hide();
       $('#btngenerate').click(function(e) {
           e.preventDefault();
-          template = $('#template').val();
-          asteriskip = $('#asteriskip').val();
-          template = template.replace("<","&lt;");
-          asteriskip = asteriskip.replace("<","&lt;");
+          var template = $('#template').val() || '';
+          var asteriskip = $('#asteriskip').val() || '';
           $.ajax({
-               url : '/index.php?menu=myex_config&action=qrcode&rawmode=yes&template='+template+'&asteriskip='+asteriskip,
+               url : '/index.php?menu=myex_config&action=qrcode&rawmode=yes&template='+encodeURIComponent(template)+'&asteriskip='+encodeURIComponent(asteriskip),
                type : 'GET',
            }).always(function(data) {
               console.log(data);

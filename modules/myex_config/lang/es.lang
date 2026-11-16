@@ -73,6 +73,14 @@ $arrLangModule=array(
 "Issabel Host/IP Address" => "Dirección IP/Host del servidor Issabel",
 "Phone Brand" => "Modelo de Teléfono",
 "Add Hostname" => "Añadir Nombre de Host",
-"Display QR Code" => "Mostrar Código QR"
+"Display QR Code" => "Mostrar Código QR",
+"QR codes need the qr_batch module" => "Los códigos QR necesitan el módulo qr_batch",
+"Select a phone brand and an Issabel host to display the QR code" => "Seleccione un modelo de teléfono y un host Issabel para mostrar el código QR",
+"Unknown phone brand" => "Modelo de teléfono desconocido",
+"The form has expired, please try again" => "El formulario ha expirado, por favor intente de nuevo",
+"Could not connect to the Asterisk Manager Interface" => "No se pudo conectar con la interfaz de administración de Asterisk (AMI)",
+"Could not read the database configuration" => "No se pudo leer la configuración de la base de datos",
+"Error updating the Do Not Disturb device state" => "Error al actualizar el estado de dispositivo de No Molestar",
+"Error updating the Call Forward device state" => "Error al actualizar el estado de dispositivo del Desvío de Llamadas",
 );
 ?>

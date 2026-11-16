@@ -21,8 +21,47 @@
   +----------------------------------------------------------------------+
 */
 
-$DocumentRoot = (isset($_SERVER['argv'][1]))?$_SERVER['argv'][1]:"/var/www/html";
-$DataBaseRoot = "/var/www/db";
-$tmpDir = '/tmp/new_module/my_extension';  # in this folder the load module extract the package content
+/*
+ * issabel-my_extension module installer. The RPM %post runs it as the
+ * asterisk user (setsid -w runuser -u asterisk -- /usr/bin/php installer.php),
+ * never as root: acl.db belongs to asterisk. It runs no shell commands;
+ * SQLite is accessed through PDO.
+ *
+ * It grants the "My Extension" settings page (resource myex_config) to every
+ * group except administrator (id 1), custom groups included, once.
+ *
+ * Usage: php installer.php [database directory, default /var/www/db]
+ * Exit status: 0 on success (a missing acl.db is only a notice), 1 otherwise.
+ */
 
-?>
+if (function_exists('posix_geteuid') && posix_geteuid() === 0) {
+    fwrite(STDERR, "installer.php must not run as root; run it as the asterisk user\n");
+    exit(1);
+}
+
+$DataBaseRoot = (isset($argv[1]) && $argv[1] !== '') ? rtrim($argv[1], '/') : '/var/www/db';
+
+try {
+    grantMyExtension("$DataBaseRoot/acl.db");
+} catch (Throwable $e) {
+    fwrite(STDERR, "ERROR: acl.db: ".$e->getMessage()."\n");
+    exit(1);
+}
+exit(0);
+
+function grantMyExtension($aclDB)
+{
+    if (!file_exists($aclDB)) {
+        echo "NOTICE: $aclDB not found, skipping My Extension permissions\n";
+        return;
+    }
+    $db = new PDO("sqlite:$aclDB");
+    $db->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+    $n = $db->exec(
+        "INSERT INTO acl_group_permission (id_action, id_group, id_resource) ".
+        "SELECT 1, g.id, r.id FROM acl_group g, acl_resource r ".
+        "WHERE g.id <> 1 AND r.name = 'myex_config' ".
+        "AND NOT EXISTS (SELECT 1 FROM acl_group_permission p ".
+        "WHERE p.id_group = g.id AND p.id_resource = r.id)");
+    if ($n > 0) echo "granted My Extension to $n user group(s)\n";
+}

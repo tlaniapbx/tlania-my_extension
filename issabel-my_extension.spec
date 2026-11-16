@@ -8,10 +8,22 @@ License: GPL
 Group:   Applications/System
 Source0: issabel-%{modname}-%{version}.tar.gz
 #Source0: %{modname}_%{version}-4.tgz
-BuildRoot: %{_tmppath}/%{name}-%{version}-root
 BuildArch: noarch
-Requires(pre): issabel-framework >= 5.0.0-1
-Requires: yum
+# %%post: issabel-menumerge, issabel-menuremove; setup/installer.php runs as
+# asterisk through runuser/setsid (util-linux) with php-cli + PDO SQLite
+Requires(post): issabel-framework >= 5.0.0-6
+Requires(post): util-linux
+Requires(post): php-cli
+Requires(post): php-pdo
+Requires(preun): issabel-framework >= 5.0.0-6
+# generarDSNSistema() rawurlencodes the DSN credentials, paloACL, SOAPhandler
+Requires: issabel-framework >= 5.0.0-6
+# AGI_AsteriskManager: /var/lib/asterisk/agi-bin/phpagi-asmanager.php
+Requires: issabelPBX >= 2.12.0
+Requires: php-cli
+Requires: php-pdo
+# Only the SOAP endpoint (scenarios/soap.php) needs it
+Recommends: php-soap
 
 Obsoletes: elastix-my_extension
 Provides: elastix-my_extension
@@ -23,57 +35,35 @@ Issabel My Extension
 %setup -n %{name}-%{version}
 
 %install
-rm -rf $RPM_BUILD_ROOT
+rm -rf %{buildroot}
 
-# Files provided by all Issabel modules
-mkdir -p    $RPM_BUILD_ROOT/var/www/html/
-mv modules/ $RPM_BUILD_ROOT/var/www/html/
+# Web module
+mkdir -p    %{buildroot}/var/www/html/modules/
+mv modules/myex_config %{buildroot}/var/www/html/modules/
 
-# The following folder should contain all the data that is required by the installer,
-# that cannot be handled by RPM.
-mkdir -p    $RPM_BUILD_ROOT/usr/share/issabel/module_installer/%{name}-%{version}-%{release}/
-mv setup/   $RPM_BUILD_ROOT/usr/share/issabel/module_installer/%{name}-%{version}-%{release}/
-mv menu.xml $RPM_BUILD_ROOT/usr/share/issabel/module_installer/%{name}-%{version}-%{release}/
+# Data the %%post scriptlet needs (menu.xml, setup/installer.php)
+mkdir -p    %{buildroot}/usr/share/issabel/module_installer/%{name}-%{version}-%{release}/
+mv setup/   %{buildroot}/usr/share/issabel/module_installer/%{name}-%{version}-%{release}/
+mv menu.xml %{buildroot}/usr/share/issabel/module_installer/%{name}-%{version}-%{release}/
 
 %post
+pathModule="/usr/share/issabel/module_installer/%{name}-%{version}-%{release}"
 
-# Run installer script to fix up ACLs and add module to Issabel menus.
-issabel-menumerge /usr/share/issabel/module_installer/%{name}-%{version}-%{release}/menu.xml
+# Add module to Issabel menus.
+issabel-menumerge "$pathModule/menu.xml"
 
-# The installer script expects to be in /tmp/new_module
-mkdir -p /tmp/new_module/%{modname}
-cp -r /usr/share/issabel/module_installer/%{name}-%{version}-%{release}/* /tmp/new_module/%{modname}/
-chown -R asterisk.asterisk /tmp/new_module/%{modname}
+# Old builds registered the module under the menu id "myextension";
+# removing an id that does not exist is a no-op.
+issabel-menuremove "myextension"
 
-php /tmp/new_module/%{modname}/setup/installer.php
-
-#verificando si existe el menu en pbx
-path="/var/www/db/acl.db"
-path2="/var/www/db/menu.db"
-men=`sqlite3 $path2 "select id from menu where id='myextension'"`
-if [ $men ]; then
-     echo "removing menu myextension"
-     issabel-menuremove "myextension"
+# Grant the settings page to every non-administrator group (acl.db belongs
+# to asterisk, so it runs as asterisk, without a shell, in its own session).
+if ! setsid -w runuser -u asterisk -- /usr/bin/php "$pathModule/setup/installer.php" ; then
+    echo "WARNING: $pathModule/setup/installer.php reported errors" >&2
 fi
-res=`sqlite3 $path "select id from acl_resource  where name='myex_config'"`
-res2=`sqlite3 $path "select id from acl_group"`
-#asignando los permisos a los grupos de usuarios para el modulo my_extension
-for group in $res2
-do
-  if [ $group != 1 ]; then
-     #exist registers in acl.db
-     val=`sqlite3 $path "select * from acl_group_permission where id_group=$group and id_resource=$res"`
-     if [ -z $val ]; then
-          echo "updating group with id=$group for default My extension module"
-          `sqlite3 $path "insert into acl_group_permission(id_action, id_group, id_resource) values(1,$group,$res)"`
-     fi
-  fi
-done
-
-rm -rf /tmp/new_module
 
 %clean
-rm -rf $RPM_BUILD_ROOT
+rm -rf %{buildroot}
 
 %preun
 if [ $1 -eq 0 ] ; then # Validation for desinstall this rpm
@@ -82,8 +72,8 @@ if [ $1 -eq 0 ] ; then # Validation for desinstall this rpm
 fi
 
 %files
-%defattr(-, root, root)
-%{_localstatedir}/www/html/*
-/usr/share/issabel/module_installer/*
+%defattr(-, root, root, -)
+/var/www/html/modules/myex_config
+/usr/share/issabel/module_installer/%{name}-%{version}-%{release}
 
 %changelog

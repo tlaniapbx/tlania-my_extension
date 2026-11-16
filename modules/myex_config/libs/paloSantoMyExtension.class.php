@@ -23,7 +23,10 @@
   $Id: paloSantoMyExtension.class.php, Thu 20 May 2021 08:45:06 AM EDT, nicolas@issabel.com
 */
 
-require_once "/var/lib/asterisk/agi-bin/phpagi-asmanager.php";
+// AGI_AsteriskManager comes from issabelPBX (the tests load a fake instead)
+if (!class_exists('AGI_AsteriskManager')) {
+    require_once "/var/lib/asterisk/agi-bin/phpagi-asmanager.php";
+}
 
 class paloSantoMyExtension {
     var $errMsg;
@@ -37,79 +40,147 @@ class paloSantoMyExtension {
     public function AMI_OpenConnect()
     {
         $astman = new AGI_AsteriskManager();
-        $root   = $_SERVER["DOCUMENT_ROOT"];     
+        $root   = isset($_SERVER["DOCUMENT_ROOT"]) ? $_SERVER["DOCUMENT_ROOT"] : '';
         if(!$astman->connect("127.0.0.1", 'admin' , obtenerClaveAMIAdmin("$root/"))){
             $this->errMsg = "Error connect AGI_AsteriskManager";
             $this->astman = null;
             return null;
         }
-        
+
         $this->astman = $astman;
         return $astman;
     }
-    
+
     public function AMI_CloseConnect()
     {
-        $this->astman->disconnect();
+        if (!is_null($this->astman)) $this->astman->disconnect();
+        $this->astman = null;
     }
-    
+
+    // FALSE (with errMsg set) when there is no AMI connection
+    private function _hasAMI()
+    {
+        if (is_null($this->astman)) {
+            $this->errMsg = "Error connect AGI_AsteriskManager";
+            return false;
+        }
+        return true;
+    }
+
+    // Delete an astdb key; a key that is already absent counts as deleted.
+    private function _deleteKey($family, $key)
+    {
+        if ($this->astman->database_del($family, $key)) return true;
+        return ($this->astman->database_get($family, $key) === false);
+    }
+
+    /*
+     * Device states, as issabelPBX's donotdisturb_set() and
+     * callforward_set_number() update them: Custom:<prefix><extension> and
+     * Custom:DEV<prefix><device> for every device in AMPUSER/<ext>/device,
+     * BUSY when the feature is on, NOT_INUSE when off. issabelPBX only does
+     * this with USEDEVSTATE, which is when its dialplan defines the global
+     * $flag (DNDDEVSTATE / CFDEVSTATE, "so AGI scripts can determine"); the
+     * flag is read through the same AMI connection.
+     */
+    private function _setDeviceStates($flag, $prefix, $extension, $enabled)
+    {
+        $r = $this->astman->send_request('Getvar', array('Variable' => $flag));
+        if (!is_array($r) || !isset($r['Value']) || strtoupper(trim($r['Value'])) != 'TRUE')
+            return true;
+
+        $state = $enabled ? 'BUSY' : 'NOT_INUSE';
+        $names = array("Custom:{$prefix}{$extension}");
+        $devices = $this->astman->database_get("AMPUSER", "$extension/device");
+        if (is_string($devices)) {
+            foreach (explode('&', $devices) as $device) {
+                $device = trim($device);
+                if ($device !== '') $names[] = "Custom:DEV{$prefix}{$device}";
+            }
+        }
+        $ok = true;
+        foreach ($names as $name) {
+            $r = $this->astman->send_request('Setvar',
+                array('Variable' => "DEVICE_STATE($name)", 'Value' => $state));
+            if (!is_array($r) || !isset($r['Response']) || strcasecmp($r['Response'], 'Success') != 0)
+                $ok = false;
+        }
+        return $ok;
+    }
+
     function setConfig_CallWaiting($enableCW,$extension)
     {
-        $enableCW = trim(strtolower($enableCW));
+        if (!$this->_hasAMI()) return false;
+        $enableCW = trim(strtolower((string)$enableCW));
         $return = false;
 
         if(preg_match("/^on$/", $enableCW))
             $return = $this->astman->database_put("CW",$extension,"\"ENABLED\"");
         else
-            $return = $this->astman->database_del("CW",$extension);
-        
+            $return = $this->_deleteKey("CW",$extension);
+
         if($return === false)
             $this->errMsg = "Error processing CallWaiting";
-        
+
         return $return;
     }
 
     function setConfig_DoNotDisturb($enableDND,$extension)
     {
-        $enableDND = trim(strtolower($enableDND));
-        $return = false;
+        if (!$this->_hasAMI()) return false;
+        $enableDND = trim(strtolower((string)$enableDND));
+        $enabled = (preg_match("/^on$/", $enableDND) == 1);
 
-        if (preg_match("/^on$/", $enableDND))
+        if ($enabled)
             $return = $this->astman->database_put("DND",$extension,"\"YES\"");
         else
-            $return = $this->astman->database_del("DND",$extension);
-        
-        if($return === false)
+            $return = $this->_deleteKey("DND",$extension);
+
+        if($return === false) {
             $this->errMsg = "Error processing Do Not Disturb";
-        
-        return $return;
+            return false;
+        }
+        if (!$this->_setDeviceStates('DNDDEVSTATE', 'DND', $extension, $enabled)) {
+            $this->errMsg = "Error updating the Do Not Disturb device state";
+            return false;
+        }
+        return true;
     }
 
     function setConfig_CallForward($enableCF,$phoneNumberCF,$extension)
     {
-        $enableCF = trim(strtolower($enableCF));
-        $return = false;
-        
-        if (preg_match("/^on$/", $enableCF)){
+        if (!$this->_hasAMI()) return false;
+        $enableCF = trim(strtolower((string)$enableCF));
+        $phoneNumberCF = (string)$phoneNumberCF;
+        $enabled = (preg_match("/^on$/", $enableCF) == 1);
+
+        if ($enabled){
             if(!preg_match("/^[0-9]+$/",$phoneNumberCF)){
                 $this->errMsg = "Please check your phone number for Call Forward";
                 return false;
             }
-        
+
             $return = $this->astman->database_put("CF",$extension,"\"".$phoneNumberCF."\"");
         }
         else
-            $return = $this->astman->database_del("CF",$extension);
-        
-        if($return === false)
+            $return = $this->_deleteKey("CF",$extension);
+
+        if($return === false) {
             $this->errMsg = "Error processing Call Forward";
-        
-        return $return;
+            return false;
+        }
+        if (!$this->_setDeviceStates('CFDEVSTATE', 'CF', $extension, $enabled)) {
+            $this->errMsg = "Error updating the Call Forward device state";
+            return false;
+        }
+        return true;
     }
-    
+
     function setConfig_CallForwardOnUnavail($enableCFU,$phoneNumberCFU,$extension)
     {
-        $enableCFU = trim(strtolower($enableCFU));
+        if (!$this->_hasAMI()) return false;
+        $enableCFU = trim(strtolower((string)$enableCFU));
+        $phoneNumberCFU = (string)$phoneNumberCFU;
         $return = false;
 
         if (preg_match("/^on$/", $enableCFU)){
@@ -117,21 +188,23 @@ class paloSantoMyExtension {
                 $this->errMsg = "Please check your phone number for Call Forward On Unavailable";
                 return false;
             }
-            
+
             $return = $this->astman->database_put("CFU",$extension,"\"".$phoneNumberCFU."\"");
         }
         else
-            $return = $this->astman->database_del("CFU",$extension);
-        
+            $return = $this->_deleteKey("CFU",$extension);
+
         if($return === false)
             $this->errMsg = "Error processing Call Forward on Unavailable";
-        
+
         return $return;
     }
 
     function setConfig_CallForwardOnBusy($enableCFB,$phoneNumberCFB,$extension)
     {
-        $enableCFB = trim(strtolower($enableCFB));
+        if (!$this->_hasAMI()) return false;
+        $enableCFB = trim(strtolower((string)$enableCFB));
+        $phoneNumberCFB = (string)$phoneNumberCFB;
         $return = false;
 
         if (preg_match("/^on$/", $enableCFB)){
@@ -139,20 +212,21 @@ class paloSantoMyExtension {
                 $this->errMsg = "Please check your phone number for Call Forward On Busy";
                 return false;
             }
-        
+
             $return = $this->astman->database_put("CFB",$extension,"\"".$phoneNumberCFB."\"");
         }
-        else 
-            $return = $this->astman->database_del("CFB",$extension);
-        
+        else
+            $return = $this->_deleteKey("CFB",$extension);
+
         if($return === false)
             $this->errMsg = "Error processing Call Forward on Busy";
-        
+
         return $return;
     }
 
     function getConfig_CallWaiting($extension)
     {
+        if (is_null($this->astman)) return "off";
         $return = $this->astman->database_get("CW",$extension);
         if($return != false && $return=="ENABLED") 
              $return = "on";
@@ -162,6 +236,7 @@ class paloSantoMyExtension {
 
     function getConfig_DoNotDisturb($extension)
     {
+        if (is_null($this->astman)) return "off";
         $return = $this->astman->database_get("DND",$extension);
         if($return != false && $return=="YES") 
                 $return = "on";
@@ -172,6 +247,7 @@ class paloSantoMyExtension {
     function getConfig_CallForwarding($extension)
     {
             $return = array();
+            if (is_null($this->astman)) return array("enable" => "off");
             $r = $this->astman->database_get("CF",$extension);
             if($r != false && $r!=""){ 
                $return["enable"] = "on";
@@ -183,6 +259,7 @@ class paloSantoMyExtension {
     function getConfig_CallForwardingOnUnavail($extension)
     {
             $return = array();
+            if (is_null($this->astman)) return array("enable" => "off");
             $r = $this->astman->database_get("CFU",$extension);
             if($r != false && $r!=""){ 
                $return["enable"] = "on";
@@ -194,6 +271,7 @@ class paloSantoMyExtension {
     function getConfig_CallForwardingOnBusy($extension)
     {
             $return = array();
+            if (is_null($this->astman)) return array("enable" => "off");
             $r = $this->astman->database_get("CFB",$extension);
             if($r != false && $r!=""){ 
                $return["enable"] = "on";
@@ -206,6 +284,7 @@ class paloSantoMyExtension {
     function getExtensionCID($extension)
     {
         $return = false;
+        if (is_null($this->astman)) return false;
         $r = $this->astman->database_get("AMPUSER","$extension/cidname");
         if($r != false && $r!="")
              $return  = $r;
@@ -214,8 +293,13 @@ class paloSantoMyExtension {
     }
 
     /*Recordings*/
-    function setRecordSettings($extension,$arrRecordingStatus) 
+    function setRecordSettings($extension,$arrRecordingStatus)
     {
+        foreach (array('recording_in_external', 'recording_out_external', 'recording_in_internal',
+                       'recording_out_internal', 'recording_ondemand', 'recording_priority') as $k) {
+            if (!isset($arrRecordingStatus[$k])) $arrRecordingStatus[$k] = '';
+            $arrRecordingStatus[$k] = (string)$arrRecordingStatus[$k];
+        }
         if(!in_array($arrRecordingStatus['recording_in_external'],array("always","dontcare","never"))){
             $this->errMsg = "Inbound External Calls option is not valid";
             return false;
@@ -249,7 +333,8 @@ class paloSantoMyExtension {
             $this->errMsg = "Record Priority Policy must be a value between 0 and 20";
             return false;
         }
-        
+        if (!$this->_hasAMI()) return false;
+
         $r1 = $this->astman->database_put("AMPUSER",$extension."/recording/in/external","\"".$arrRecordingStatus['recording_in_external']."\"");
         $r2 = $this->astman->database_put("AMPUSER",$extension."/recording/out/external","\"".$arrRecordingStatus['recording_out_external']."\"");
         $r3 = $this->astman->database_put("AMPUSER",$extension."/recording/in/internal","\"".$arrRecordingStatus['recording_in_internal']."\"");
@@ -267,6 +352,7 @@ class paloSantoMyExtension {
 
     private function getTechnology($extension)
     {    $technology = null;
+         if (is_null($this->astman)) return null;
          $r = $this->astman->database_get("DEVICE","$extension/dial");
          if($r != false && $r!=""){
             $arrDataTech          = explode("/",$r);
@@ -286,6 +372,7 @@ class paloSantoMyExtension {
           "recording_priority"     => "10"
       );
       
+      if (is_null($this->astman)) return $return;
       $r = $this->astman->database_show("AMPUSER/$extension/recording");
       if(is_array($r) && count($r)>0){
         if(isset($r["/AMPUSER/$extension/recording/in/external"]))

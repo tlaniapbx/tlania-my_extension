@@ -64,7 +64,7 @@ class core_MyExtension
      * Constructor
      *
      */
-    public function core_MyExtension()
+    public function __construct()
     {
         $this->_pACL    = NULL;
         $this->_dbCache = array();
@@ -154,6 +154,18 @@ class core_MyExtension
         return $this->_pACL;
     }
 
+    // Fill errMsg (the SOAP fault fields) and return false
+    private function _fail($code, $message, $detail, $class = NULL)
+    {
+        $this->errMsg = array(
+            "fc" => $code,
+            "fm" => $message,
+            "fd" => $detail,
+            "cn" => is_null($class) ? get_class($this) : $class,
+        );
+        return false;
+    }
+
     /**
      * Function that reads the login user ID, that assumed is on $_SERVER['PHP_AUTH_USER']
      *
@@ -163,13 +175,11 @@ class core_MyExtension
     {
         if (!is_null($this->_id_user)) return $this->_id_user;
 
+        $user = isset($_SERVER['PHP_AUTH_USER']) ? (string)$_SERVER['PHP_AUTH_USER'] : '';
         $pACL = $this->_getACL();
-        $id_user = $pACL->getIdUser($_SERVER['PHP_AUTH_USER']);
+        $id_user = ($user === '') ? FALSE : $pACL->getIdUser($user);
         if ($id_user == FALSE) {
-            $this->errMsg["fc"] = 'INTERNAL';
-            $this->errMsg["fm"] = 'User-ID not found';
-            $this->errMsg["fd"] = 'Could not find User-ID in ACL for user '.$_SERVER['PHP_AUTH_USER'];
-            $this->errMsg["cn"] = get_class($this);
+            $this->_fail('INTERNAL', 'User-ID not found', 'Could not find User-ID in ACL for user '.$user);
             return NULL;
         }
         $this->_id_user = $id_user;
@@ -179,34 +189,42 @@ class core_MyExtension
     /**
      * Function that gets the extension of the login user, that assumed is on $_SERVER['PHP_AUTH_USER']
      *
-     * @return  string   extension of the login user, or NULL if the user in $_SERVER['PHP_AUTH_USER'] does not have an extension     *                   assigned
+     * @return  string   extension of the login user, or NULL if the user in $_SERVER['PHP_AUTH_USER'] does not have an extension
+     *                   assigned
      */
     private function _leerExtension()
     {
-        // Identificar el usuario para averiguar el número telefónico origen
+        // Identify the user to find the extension. Without a user ID stop
+        // here: paloACL::getUsers(NULL) lists every user, and the first one's
+        // extension is not the caller's.
         $id_user = $this->_leerIdUser();
-
+        if (is_null($id_user)) return NULL;
         $pACL = $this->_getACL();
         $user = $pACL->getUsers($id_user);
-        if ($user === FALSE) {
-            $this->errMsg["fc"] = 'ACL';
-            $this->errMsg["fm"] = 'ACL lookup failed';
-            $this->errMsg["fd"] = 'Unable to read information from ACL - '.$pACL->errMsg;
-            $this->errMsg["cn"] = get_class($pACL);
+        if (!is_array($user) || count($user) != 1) {
+            $this->_fail('ACL', 'ACL lookup failed', 'Unable to read information from ACL - '.$pACL->errMsg, get_class($pACL));
             return NULL;
         }
 
-        // Verificar si tiene una extensión
-        $extension = $user[0][3];
+        // Check that the user has an extension
+        $extension = isset($user[0][3]) ? trim((string)$user[0][3]) : '';
         if ($extension == "") {
-            $this->errMsg["fc"] = 'EXTENSION';
-            $this->errMsg["fm"] = 'Extension lookup failed';
-            $this->errMsg["fd"] = 'No extension has been set for user '.$_SERVER['PHP_AUTH_USER'];
-            $this->errMsg["cn"] = get_class($pACL);
+            $this->_fail('EXTENSION', 'Extension lookup failed',
+                'No extension has been set for user '.$_SERVER['PHP_AUTH_USER'], get_class($pACL));
             return NULL;
         }
-
         return $extension;
+    }
+
+    // A paloSantoMyExtension connected to AMI, or NULL (errMsg set)
+    private function _openMyExtension()
+    {
+        $pMyExtension = new paloSantoMyExtension();
+        if (is_null($pMyExtension->AMI_OpenConnect())) {
+            $this->_fail('ERROR', 'AMI connection failed', 'Could not connect to the Asterisk Manager Interface');
+            return NULL;
+        }
+        return $pMyExtension;
     }
 
     /**
@@ -215,197 +233,127 @@ class core_MyExtension
      * @param   boolean     $callWaiting   true the call waiting will be set to on, false it will be set to off
      * @return  boolean   True if the call waiting was set, or false if an error exists
      */
-    public function setCallWaiting($callWaiting)
+    protected function applyCallWaiting($callWaiting)
     {
-        global $root;
+        if(!isset($callWaiting))
+            return $this->_fail('ERROR', 'Parameter Error', 'The parameter callWaiting has not been sent');
 
-        if(!isset($callWaiting)){
-            $this->errMsg["fc"] = 'ERROR';
-            $this->errMsg["fm"] = 'Parameter Error';
-            $this->errMsg["fd"] = 'The parameter callWaiting has not been sent';
-            $this->errMsg["cn"] = get_class($this);
-            return false;
-        }
         $extension = $this->_leerExtension();
-        $pMyExtension = new paloSantoMyExtension();
-        if(is_null($extension)){
-            return false;
-        }
-        if($callWaiting)
-            $enableCW = "on";
-        else
-            $enableCW = "off";
-        $pMyExtension->AMI_OpenConnect();
-        $statusCW = $pMyExtension->setConfig_CallWaiting($enableCW,$extension);
+        if(is_null($extension)) return false;
+        $pMyExtension = $this->_openMyExtension();
+        if(is_null($pMyExtension)) return false;
+
+        $statusCW = $pMyExtension->setConfig_CallWaiting($callWaiting ? "on" : "off", $extension);
         $pMyExtension->AMI_CloseConnect();
-        
-        if(!$statusCW){
-            $this->errMsg["fc"] = 'ERROR';
-            $this->errMsg["fm"] = 'Error processing CallWaiting';
-            $this->errMsg["fd"] = 'The CallWaiting could not be set';
-            $this->errMsg["cn"] = get_class($this);
-            return false;
-        }
+        if(!$statusCW)
+            return $this->_fail('ERROR', 'Error processing CallWaiting', 'The CallWaiting could not be set');
         return true;
     }
 
     /**
      * Functional point that sets the option call monitor to the extension of the authenticated user
      *
-     * @param   string     $recordingIN_external   this option can be Always, Never or Don't Care
-     * @param   string     $recordingIN_internal   this option can be Always, Never or Don't Care
-     * @param   string     $recordingON_demand     this option can be Disabled or Enabled
-     * @param   string     $recordingOUT_external  this option can be Always, Never or Don't Care
-     * @param   string     $recordingOUT_internal  this option can be Always, Never or Don't Care
-     * @param   integer    $recordingPriority      this option can be a numeric value between 0 and 20
-     * @return  boolean   True if the call monitor was set, or false if an error exists
+     * @param   string     $recordingIN_external    this option can be Always, Never or Don't Care
+     * @param   string     $recordingIN_internal    this option can be Always, Never or Don't Care
+     * @param   string     $recordingON_demand      this option can be Disabled or Enabled
+     * @param   string     $recordingOUT_external   this option can be Always, Never or Don't Care
+     * @param   string     $recordingOUT_internal   this option can be Always, Never or Don't Care
+     * @param   string     $recordingPriority       this option can be a numeric value between 0 and 20
+     * @return  boolean    True if the call monitor was set, or false if an error exists
      */
-    public function setCallMonitor($recordingIN_external, $recordingIN_internal, $recordingON_demand, $recordingOUT_external, $recordingOUT_internal, $recordingPriority)
+    protected function applyCallMonitor($recordingIN_external, $recordingIN_internal, $recordingON_demand, $recordingOUT_external, $recordingOUT_internal, $recordingPriority)
     {
-        global $root;
         $parameters = array(
             "recording_in_external"  => $recordingIN_external,
             "recording_in_internal"  => $recordingIN_internal,
-            "recording_ondemand"    => $recordingON_demand,
+            "recording_ondemand"     => $recordingON_demand,
             "recording_out_external" => $recordingOUT_external,
             "recording_out_internal" => $recordingOUT_internal,
             "recording_priority"     => $recordingPriority
         );
-        
+
         foreach($parameters as $k => $v){
-            if(!isset($v)){
-                $this->errMsg["fc"] = 'ERROR';
-                $this->errMsg["fm"] = 'Parameter Error';
-                $this->errMsg["fd"] = "The parameter {$k} has not been sent";
-                $this->errMsg["cn"] = get_class($this);
-                return false;
-            }
-        }
-        
-        $extension = $this->_leerExtension();
-        $pMyExtension = new paloSantoMyExtension();
-        if(is_null($extension)){
-            return false;
-        }
-        
-        $pMyExtension->AMI_OpenConnect();
-        $statusRecording = $pMyExtension->setRecordSettings($extension,$parameters);
-        $pMyExtension->AMI_CloseConnect();
-        
-        if(!$statusRecording){
-            $this->errMsg["fc"] = 'ERROR';
-            $this->errMsg["fm"] = 'Error Processing Record Settings';
-            $this->errMsg["fd"] = $pMyExtension->errMsg;
-            $this->errMsg["cn"] = get_class($this);
-            return false;
+            if(!isset($v))
+                return $this->_fail('ERROR', 'Parameter Error', "The parameter {$k} has not been sent");
         }
 
+        $extension = $this->_leerExtension();
+        if(is_null($extension)) return false;
+        $pMyExtension = $this->_openMyExtension();
+        if(is_null($pMyExtension)) return false;
+
+        $statusRecording = $pMyExtension->setRecordSettings($extension,$parameters);
+        $pMyExtension->AMI_CloseConnect();
+        if(!$statusRecording)
+            return $this->_fail('ERROR', 'Error Processing Record Settings', $pMyExtension->errMsg);
         return true;
     }
 
     /**
-     * Functional point that sets the option call forward to the extension of the authenticated user
+     * Functional point that sets the call forward options to the extension of the authenticated user. Each option is
+     * changed only when its parameter is sent.
      *
-     * @param   boolean     $callForward                         (optional) true will set a call forward, false will not
-     * @param   integer     $phoneNumberCallForward              (optional) Number for the call forward
-     * @param   boolean     $callForwardUnavailable              (optional) true will set a call forward on unavailable, false will not
-     * @param   integer     $phoneNumberCallForwardUnavailable   (optional) Number for the call forward on unavailable
-     * @param   boolean     $callForwardBusy                     (optional) true will set a call forward on busy, false will not
-     * @param   integer     $phoneNumberCallForwardBusy          (optional) Number for the call forward on busy
-     * @return  boolean     True if the call forward was set, or false if an error exists
+     * @param   boolean    $callForward                          (Optional) true sets a call forward, false removes it
+     * @param   integer    $phoneNumberCallForward               (Optional) number for the call forward
+     * @param   boolean    $callForwardUnavailable               (Optional) true sets a call forward on unavailable, false removes it
+     * @param   integer    $phoneNumberCallForwardUnavailable    (Optional) number for the call forward on unavailable
+     * @param   boolean    $callForwardBusy                      (Optional) true sets a call forward on busy, false removes it
+     * @param   integer    $phoneNumberCallForwardBusy           (Optional) number for the call forward on busy
+     * @return  boolean    True if the call forward was set, or false if an error exists
      */
-    public function setCallForward($callForward, $phoneNumberCallForward, $callForwardUnavailable, $phoneNumberCallForwardUnavailable, $callForwardBusy, $phoneNumberCallForwardBusy)
+    protected function applyCallForward($callForward, $phoneNumberCallForward, $callForwardUnavailable, $phoneNumberCallForwardUnavailable, $callForwardBusy, $phoneNumberCallForwardBusy)
     {
-        global $root;
         $extension = $this->_leerExtension();
-        $pMyExtension = new paloSantoMyExtension();
+        if(is_null($extension)) return false;
+        $pMyExtension = $this->_openMyExtension();
+        if(is_null($pMyExtension)) return false;
+
         $statusCF = $statusCFU = $statusCFB = true;
         $isCF_Error = $isCFU_Error = $isCFB_Error = "";
-        
-        if(is_null($extension)){
-            return false;
-        }
-        
-        $pMyExtension->AMI_OpenConnect();
+
         if(isset($callForward)){
-            $callForward = ($callForward)?"on":"off";
-            $statusCF    = $pMyExtension->setConfig_CallForward($callForward,$phoneNumberCallForward,$extension);  
+            $statusCF    = $pMyExtension->setConfig_CallForward($callForward ? "on" : "off", $phoneNumberCallForward, $extension);
             $isCF_Error  = $pMyExtension->errMsg;
         }
         if(isset($callForwardUnavailable)){
-            $callForwardUnavailable = ($callForwardUnavailable)?"on":"off";
-            $statusCFU   = $pMyExtension->setConfig_CallForwardOnUnavail($callForwardUnavailable,$phoneNumberCallForwardUnavailable,$extension);
+            $statusCFU   = $pMyExtension->setConfig_CallForwardOnUnavail($callForwardUnavailable ? "on" : "off", $phoneNumberCallForwardUnavailable, $extension);
             $isCFU_Error = $pMyExtension->errMsg;
         }
         if(isset($callForwardBusy)){
-            $callForwardBusy = ($callForwardBusy)?"on":"off";
-            $statusCFB   = $pMyExtension->setConfig_CallForwardOnBusy($callForwardBusy,$phoneNumberCallForwardBusy,$extension);
+            $statusCFB   = $pMyExtension->setConfig_CallForwardOnBusy($callForwardBusy ? "on" : "off", $phoneNumberCallForwardBusy, $extension);
             $isCFB_Error = $pMyExtension->errMsg;
         }
         $pMyExtension->AMI_CloseConnect();
-        
-        if(!$statusCF){
-            $this->errMsg["fc"] = 'ERROR';
-            $this->errMsg["fm"] = 'Error Processing Call Forward';
-            $this->errMsg["fd"] = $isCF_Error;
-            $this->errMsg["cn"] = get_class($this);
-            return false;
-        }
-        if(!$statusCFU){
-            $this->errMsg["fc"] = 'ERROR';
-            $this->errMsg["fm"] = 'Error Processing Call Forward on Unavailable';
-            $this->errMsg["fd"] = $isCFU_Error;
-            $this->errMsg["cn"] = get_class($this);
-            return false;
-        }
-        if(!$statusCFB){
-            $this->errMsg["fc"] = 'ERROR';
-            $this->errMsg["fm"] = 'Error Processing Call Forward on Busy';
-            $this->errMsg["fd"] = $isCFB_Error;
-            $this->errMsg["cn"] = get_class($this);
-            return false;
-        }
 
+        if(!$statusCF)
+            return $this->_fail('ERROR', 'Error Processing Call Forward', $isCF_Error);
+        if(!$statusCFU)
+            return $this->_fail('ERROR', 'Error Processing Call Forward on Unavailable', $isCFU_Error);
+        if(!$statusCFB)
+            return $this->_fail('ERROR', 'Error Processing Call Forward on Busy', $isCFB_Error);
         return true;
     }
 
     /**
-     * Functional point that sets the option do not Disturb to the extension of the authenticated user
+     * Functional point that sets the option do not disturb to the extension of the authenticated user
      *
-     * @param   boolean     $doNotDisturb   true the do not Disturb option will be set to on, false it will be set to off
-     * @return  boolean     True if the do not Disturb option was set, or false if an error exists
+     * @param   boolean     $doNotDisturb   true the do not disturb will be set to on, false it will be set to off
+     * @return  boolean   True if the do not disturb was set, or false if an error exists
      */
-    public function setDoNotDisturb($doNotDisturb)
+    protected function applyDoNotDisturb($doNotDisturb)
     {
-        global $root;
-        if(!isset($doNotDisturb)){
-            $this->errMsg["fc"] = 'ERROR';
-            $this->errMsg["fm"] = 'Parameter Error';
-            $this->errMsg["fd"] = 'The parameter doNotDisturb has not been sent';
-            $this->errMsg["cn"] = get_class($this);
-            return false;
-        } 
+        if(!isset($doNotDisturb))
+            return $this->_fail('ERROR', 'Parameter Error', 'The parameter doNotDisturb has not been sent');
+
         $extension = $this->_leerExtension();
-        $pMyExtension = new paloSantoMyExtension();
-        if(is_null($extension)){
-            return false;
-        } 
-        if($doNotDisturb)
-            $enableDND = "on";
-        else
-            $enableDND = "off";
-         
-        $pMyExtension->AMI_OpenConnect();
-        $statusDND = $pMyExtension->setConfig_DoNotDisturb($enableDND,$extension);
+        if(is_null($extension)) return false;
+        $pMyExtension = $this->_openMyExtension();
+        if(is_null($pMyExtension)) return false;
+
+        $statusDND = $pMyExtension->setConfig_DoNotDisturb($doNotDisturb ? "on" : "off", $extension);
         $pMyExtension->AMI_CloseConnect();
-        
-        if(!$statusDND){
-            $this->errMsg["fc"] = 'ERROR';
-            $this->errMsg["fm"] = 'Error Processing Do Not Disturb';
-            $this->errMsg["fd"] = 'The Do Not Disturb state could not be set';
-            $this->errMsg["cn"] = get_class($this);
-            return false;
-        }
+        if(!$statusDND)
+            return $this->_fail('ERROR', 'Error Processing Do Not Disturb', 'The Do Not Disturb state could not be set');
         return true;
     }
 
