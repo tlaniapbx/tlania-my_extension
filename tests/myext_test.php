@@ -30,9 +30,6 @@ error_reporting(E_ALL);
 $php_messages = array();
 set_error_handler(function ($errno, $errstr, $errfile, $errline) {
     if (!(error_reporting() & $errno)) return true;
-    // Framework obtenerClaveAMIAdmin() reads an undefined $ret when
-    // /etc/issabel.conf is missing (never on an installed system): not ours.
-    if (basename($errfile) == 'misc.lib.php' && strpos($errstr, 'Undefined variable $ret') !== false) return true;
     $GLOBALS['php_messages'][] = "$errstr at ".basename($errfile).":$errline";
     return true;
 });
@@ -346,6 +343,16 @@ section('cf', function () {
     $ok = myext()->setConfig_CallForward('on', '12ab', '100');
     check('cf set with a non-numeric number: rejected, nothing written',
         $ok === FALSE && count($GLOBALS['ami_log']) == 0);
+
+    // a trailing newline must not slip past the digit check into the
+    // AMI "database put" command line
+    foreach (array('CF' => 'setConfig_CallForward', 'CFU' => 'setConfig_CallForwardOnUnavail',
+                   'CFB' => 'setConfig_CallForwardOnBusy') as $fam => $fn) {
+        ami_reset($devs, array('CFDEVSTATE' => 'TRUE'));
+        $ok = myext()->$fn('on', "123\n", '100');
+        check("$fam set with a trailing newline: rejected, nothing written",
+            $ok === FALSE && count($GLOBALS['ami_log']) == 0);
+    }
 
     // issabelPBX keeps device states for CF only, never for CFU/CFB
     ami_reset($devs, array('CFDEVSTATE' => 'TRUE'));

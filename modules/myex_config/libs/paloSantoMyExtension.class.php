@@ -114,7 +114,7 @@ class paloSantoMyExtension {
         $enableCW = trim(strtolower((string)$enableCW));
         $return = false;
 
-        if(preg_match("/^on$/", $enableCW))
+        if(preg_match("/^on$/D", $enableCW))
             $return = $this->astman->database_put("CW",$extension,"\"ENABLED\"");
         else
             $return = $this->_deleteKey("CW",$extension);
@@ -129,7 +129,7 @@ class paloSantoMyExtension {
     {
         if (!$this->_hasAMI()) return false;
         $enableDND = trim(strtolower((string)$enableDND));
-        $enabled = (preg_match("/^on$/", $enableDND) == 1);
+        $enabled = (preg_match("/^on$/D", $enableDND) == 1);
 
         if ($enabled)
             $return = $this->astman->database_put("DND",$extension,"\"YES\"");
@@ -152,10 +152,10 @@ class paloSantoMyExtension {
         if (!$this->_hasAMI()) return false;
         $enableCF = trim(strtolower((string)$enableCF));
         $phoneNumberCF = (string)$phoneNumberCF;
-        $enabled = (preg_match("/^on$/", $enableCF) == 1);
+        $enabled = (preg_match("/^on$/D", $enableCF) == 1);
 
         if ($enabled){
-            if(!preg_match("/^[0-9]+$/",$phoneNumberCF)){
+            if(!preg_match("/^[0-9]+$/D",$phoneNumberCF)){
                 $this->errMsg = "Please check your phone number for Call Forward";
                 return false;
             }
@@ -183,8 +183,8 @@ class paloSantoMyExtension {
         $phoneNumberCFU = (string)$phoneNumberCFU;
         $return = false;
 
-        if (preg_match("/^on$/", $enableCFU)){
-            if(!preg_match("/^[0-9]+$/",$phoneNumberCFU)){
+        if (preg_match("/^on$/D", $enableCFU)){
+            if(!preg_match("/^[0-9]+$/D",$phoneNumberCFU)){
                 $this->errMsg = "Please check your phone number for Call Forward On Unavailable";
                 return false;
             }
@@ -207,8 +207,8 @@ class paloSantoMyExtension {
         $phoneNumberCFB = (string)$phoneNumberCFB;
         $return = false;
 
-        if (preg_match("/^on$/", $enableCFB)){
-            if(!preg_match("/^[0-9]+$/",$phoneNumberCFB)){
+        if (preg_match("/^on$/D", $enableCFB)){
+            if(!preg_match("/^[0-9]+$/D",$phoneNumberCFB)){
                 $this->errMsg = "Please check your phone number for Call Forward On Busy";
                 return false;
             }
@@ -325,7 +325,7 @@ class paloSantoMyExtension {
             return false;
         }
         
-        if(!preg_match("/^[0-9]+$/",$arrRecordingStatus['recording_priority'])){
+        if(!preg_match("/^[0-9]+$/D",$arrRecordingStatus['recording_priority'])){
             $this->errMsg = "Record Priority Policy is not numeric";
             return false;
         }

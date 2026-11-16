@@ -3,7 +3,7 @@
 Summary: Issabel My Extension 
 Name: issabel-my_extension
 Version: 5.0.0
-Release: 1
+Release: 2
 License: GPL
 Group:   Applications/System
 Source0: issabel-%{modname}-%{version}.tar.gz
@@ -77,3 +77,10 @@ fi
 /usr/share/issabel/module_installer/%{name}-%{version}-%{release}
 
 %changelog
+* Mon Nov 16 2026 Issabel modernization <noreply@issabel.invalid> - 5.0.0-2
+- Port to AlmaLinux 10, PHP 8.5 and Asterisk 24: no yum, no /tmp copy,
+  installer runs as asterisk, %files owns only the module; SOAP class
+  loads on PHP 8; CSRF token on save; DND/CF update device states like
+  issabelPBX; strict number validation; requires issabel-framework
+  >= 5.0.0-6.
+
