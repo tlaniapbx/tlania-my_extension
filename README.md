@@ -6,15 +6,40 @@
  |___|___/___/\__,_|_.__/ \___|_|
 ```
 
-Issabel is an open source distribution and GUI for Unified Communications systems forked from Elastix&copy;
+Issabel es una distribución y una interfaz gráfica de código abierto para sistemas de comunicaciones unificadas, derivada de Elastix&copy;.
 
-It uses the [Asterisk©](http://www.asterisk.org/ "Asterisk Home Page") open source PBX software as its core.
+Usa como núcleo el software de PBX de código abierto [Asterisk©](http://www.asterisk.org/ "Página de Asterisk").
 
 My Extension
 ----
 
-Issabel My Extension
+Autoservicio del usuario de una extensión: llamada en espera, No Molestar, desvíos (siempre,
+si no contesta, si está ocupado), opciones de grabación, nombre del llamante y código QR de
+aprovisionamiento. Incluye una API SOAP con las mismas operaciones.
 
+Modernización (rama `modernization`)
+----
+
+Este fork porta el módulo a **AlmaLinux 10 + PHP 8.5 (Remi) + MariaDB 11.8 + Asterisk 24**,
+junto con los forks `framework`, `firstboot`, `config_helpers`, `issabelPBX`, `pbx` y `system`.
+
+- **Empaquetado:** sin `yum` ni copias en `/tmp` como root. El `%post` registra el menú y corre
+  `setup/installer.php` como el usuario `asterisk`, que da acceso al módulo a todos los grupos
+  que no son administradores. El RPM solo es dueño de los archivos del módulo. Requiere
+  `issabel-framework >= 5.0.0-6`.
+- **PHP 8.5:** la API SOAP vuelve a cargar (constructores y métodos incompatibles con PHP 8
+  corregidos); sin errores fatales si falta `qr_batch`, si falla la conexión a AMI o si faltan
+  parámetros.
+- **Asterisk 24 e issabelPBX:** No Molestar y el desvío actualizan también los estados de
+  dispositivo (`Custom:DND`, `Custom:DEVDND`, `Custom:CF`, `Custom:DEVCF`), igual que
+  issabelPBX, para que las luces BLF de los teléfonos queden bien.
+- **Seguridad:** la extensión siempre sale de la sesión (no se puede cambiar otra), el guardado
+  lleva un token CSRF, los números se validan estrictamente antes de llegar a AMI y el nombre
+  del llamante se muestra escapado.
+
+**Pruebas:** `php tests/myext_test.php` y `bash tests/packaging_test.sh`. La capa de docker
+`myextension` (repositorio de trabajo) instala el RPM sobre la imagen de `system` para probarlo
+en vivo.
 
 License
 ----
