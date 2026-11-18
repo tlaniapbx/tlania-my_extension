@@ -1,7 +1,7 @@
 $(document).ready(
     function(){
       $('#imgqrcode').hide();
-      $('#btngenerate').click(function(e) {
+      $('#btngenerate').on('click', function(e) {
           e.preventDefault();
           var template = $('#template').val() || '';
           var asteriskip = $('#asteriskip').val() || '';
@@ -24,7 +24,9 @@ $(document).ready(
       if($('.selectpickeradd option[value="'+window.location.host+'"]').length==0) {
           $('.selectpickeradd').append(hostoption);
       }
-      $('.selectpickeradd').append(divider).append(addoption).selectpicker();
+      // bootstrap-select >= 1.13 sanitizes data-content; the add-hostname row is
+      // static markup of this module (input + inline handlers), so keep it as is.
+      $('.selectpickeradd').append(divider).append(addoption).selectpicker({ sanitize: false });
 
 
          $( "#slider" ).slider({
@@ -38,23 +40,23 @@ $(document).ready(
             }
          });
          
-         $("input[name|=phone_number_CF]").focus(
+         $("input[name|=phone_number_CF]").on('focus',
             function(){
                 $(this).attr("value","");
             }
          );
-         $("input[name|=phone_number_CFU]").focus(
+         $("input[name|=phone_number_CFU]").on('focus',
             function(){
                 $(this).attr("value","");
             }
          );
-         $("input[name|=phone_number_CFB]").focus(
+         $("input[name|=phone_number_CFB]").on('focus',
             function(){
                 $(this).attr("value","");
             }
          );
 
-         $("input[name|=chkoldcall_forward]").click(
+         $("input[name|=chkoldcall_forward]").on('click',
             function()
             {       var statusCF = $("#call_forward").val();
                     if(statusCF == "off")
@@ -63,7 +65,7 @@ $(document).ready(
                         $("input[name|=phone_number_CF]").removeAttr("disabled");
             }
         );
-        $("input[name|=chkoldcall_forward_U]").click(
+        $("input[name|=chkoldcall_forward_U]").on('click',
             function()
             {       var statusCFU = $("#call_forward_U").val();
                     if(statusCFU == "off")
@@ -72,7 +74,7 @@ $(document).ready(
                         $("input[name|=phone_number_CFU]").removeAttr("disabled");
             }
         );
-        $("input[name|=chkoldcall_forward_B]").click(
+        $("input[name|=chkoldcall_forward_B]").on('click',
             function()
             {       var statusCFB = $("#call_forward_B").val();
                     if(statusCFB == "off")
