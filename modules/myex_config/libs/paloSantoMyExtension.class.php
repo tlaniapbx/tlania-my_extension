@@ -83,6 +83,14 @@ class paloSantoMyExtension {
      * $flag (DNDDEVSTATE / CFDEVSTATE, "so AGI scripts can determine"); the
      * flag is read through the same AMI connection.
      */
+    /* Put back the astdb value read before a change ($previous === false: the
+     * key did not exist), so a reported error means that nothing changed. */
+    private function _restoreKey($family, $key, $previous)
+    {
+        if ($previous === false) $this->_deleteKey($family, $key);
+        else $this->astman->database_put($family, $key, "\"".$previous."\"");
+    }
+
     private function _setDeviceStates($flag, $prefix, $extension, $enabled)
     {
         $r = $this->astman->send_request('Getvar', array('Variable' => $flag));
@@ -130,6 +138,7 @@ class paloSantoMyExtension {
         if (!$this->_hasAMI()) return false;
         $enableDND = trim(strtolower((string)$enableDND));
         $enabled = (preg_match("/^on$/D", $enableDND) == 1);
+        $previous = $this->astman->database_get("DND", $extension);
 
         if ($enabled)
             $return = $this->astman->database_put("DND",$extension,"\"YES\"");
@@ -141,6 +150,8 @@ class paloSantoMyExtension {
             return false;
         }
         if (!$this->_setDeviceStates('DNDDEVSTATE', 'DND', $extension, $enabled)) {
+            $this->_restoreKey('DND', $extension, $previous);
+            $this->_setDeviceStates('DNDDEVSTATE', 'DND', $extension, ($previous !== false));
             $this->errMsg = "Error updating the Do Not Disturb device state";
             return false;
         }
@@ -153,6 +164,7 @@ class paloSantoMyExtension {
         $enableCF = trim(strtolower((string)$enableCF));
         $phoneNumberCF = (string)$phoneNumberCF;
         $enabled = (preg_match("/^on$/D", $enableCF) == 1);
+        $previous = $this->astman->database_get("CF", $extension);
 
         if ($enabled){
             if(!preg_match("/^[0-9]+$/D",$phoneNumberCF)){
@@ -170,6 +182,8 @@ class paloSantoMyExtension {
             return false;
         }
         if (!$this->_setDeviceStates('CFDEVSTATE', 'CF', $extension, $enabled)) {
+            $this->_restoreKey('CF', $extension, $previous);
+            $this->_setDeviceStates('CFDEVSTATE', 'CF', $extension, ($previous !== false));
             $this->errMsg = "Error updating the Call Forward device state";
             return false;
         }

@@ -3,7 +3,7 @@
 Summary: Issabel My Extension 
 Name: issabel-my_extension
 Version: 5.0.0
-Release: 3
+Release: 4
 License: GPL
 Group:   Applications/System
 Source0: issabel-%{modname}-%{version}.tar.gz
@@ -77,6 +77,10 @@ fi
 /usr/share/issabel/module_installer/%{name}-%{version}-%{release}
 
 %changelog
+* Thu Nov 19 2026 Issabel modernization <noreply@localhost> - 5.0.0-4
+- DND and call forward: when the device state update fails, the astdb change
+  is undone (an error was reported while the change stayed active).
+
 * Wed Nov 18 2026 Issabel modernization <noreply@issabel.invalid> - 5.0.0-3
 - jQuery 3: bootstrap-select 1.13.18 (jQuery 3 / Bootstrap 3.4); event
   shorthands ported to .on().

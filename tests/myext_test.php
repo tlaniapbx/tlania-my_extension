@@ -170,6 +170,8 @@ class AGI_AsteriskManager
                 'Value' => isset($GLOBALS['ami_globals'][$var]) ? $GLOBALS['ami_globals'][$var] : '');
         case 'setvar':
             $GLOBALS['ami_log'][] = 'setvar '.$parameters['Variable'].'='.$parameters['Value'];
+            if (!empty($GLOBALS['ami_setvar_fail']) && strpos($parameters['Variable'], $GLOBALS['ami_setvar_fail']) !== FALSE)
+                return array('Response' => 'Error', 'Message' => 'simulated failure');
             return array('Response' => 'Success', 'Message' => 'Variable Set');
         }
         $GLOBALS['ami_log'][] = "action $action";
@@ -199,6 +201,7 @@ function ami_reset(array $store = array(), array $globals = array())
     $GLOBALS['ami_store'] = $store;
     $GLOBALS['ami_globals'] = $globals;
     $GLOBALS['ami_log'] = array();
+    $GLOBALS['ami_setvar_fail'] = NULL;
 }
 
 function setvars()
@@ -310,6 +313,31 @@ section('dnd', function () {
     myext()->setConfig_DoNotDisturb('on', '100');
     check('dnd on without devices: only Custom:DND100',
         setvars() == array('setvar DEVICE_STATE(Custom:DND100)=BUSY'), implode(', ', setvars()));
+});
+
+/* A failed device-state update used to report an error while DND/CF stayed
+ * changed in the astdb: the change is now undone, so the error means that
+ * nothing changed. */
+section('device state failure undoes the change', function () {
+    $devs = array('/AMPUSER/100/device' => '100&2100');
+    ami_reset($devs, array('DNDDEVSTATE' => 'TRUE'));
+    $GLOBALS['ami_setvar_fail'] = 'DEVDND2100';
+    $ok = myext()->setConfig_DoNotDisturb('on', '100');
+    check('dnd on, device state fails: returns false', $ok === FALSE);
+    check('dnd on, device state fails: DND/100 is not left set', !isset($GLOBALS['ami_store']['/DND/100']),
+        json_encode($GLOBALS['ami_store']));
+
+    ami_reset($devs + array('/DND/100' => 'YES'), array('DNDDEVSTATE' => 'TRUE'));
+    $GLOBALS['ami_setvar_fail'] = 'DEVDND2100';
+    $ok = myext()->setConfig_DoNotDisturb('off', '100');
+    check('dnd off, device state fails: returns false and DND/100 restored', $ok === FALSE
+        && ($GLOBALS['ami_store']['/DND/100'] ?? NULL) === 'YES', json_encode($GLOBALS['ami_store']));
+
+    ami_reset($devs + array('/CF/100' => '555'), array('CFDEVSTATE' => 'TRUE'));
+    $GLOBALS['ami_setvar_fail'] = 'DEVCF2100';
+    $ok = myext()->setConfig_CallForward('on', '777', '100');
+    check('cf change, device state fails: previous destination restored', $ok === FALSE
+        && ($GLOBALS['ami_store']['/CF/100'] ?? NULL) === '555', json_encode($GLOBALS['ami_store']));
 });
 
 /* -------------------------------------------------- CF and its device states */

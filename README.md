@@ -63,3 +63,4 @@ GPLv2 or Later
 ### jQuery 3 (noviembre 2026)
 
 Requiere `issabel-framework >= 5.0.0-11` (jQuery 3.7.1, jQuery UI 1.14.2). bootstrap-select actualizado a 1.13.18 para jQuery 3 y Bootstrap 3.4.
+- No molestar y desvío: si falla la actualización del estado del dispositivo (luz BLF), se deshace el cambio; antes se informaba error aunque el cambio quedaba activo.
