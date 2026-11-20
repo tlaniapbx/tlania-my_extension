@@ -77,16 +77,16 @@ fi
 /usr/share/issabel/module_installer/%{name}-%{version}-%{release}
 
 %changelog
-* Thu Nov 19 2026 Issabel modernization <noreply@localhost> - 5.0.0-4
+* Thu Nov 19 2026 Evert Daniel Romero Garrido <taniapbx@gmail.com> - 5.0.0-4
 - DND and call forward: when the device state update fails, the astdb change
   is undone (an error was reported while the change stayed active).
 
-* Wed Nov 18 2026 Issabel modernization <noreply@issabel.invalid> - 5.0.0-3
+* Wed Nov 18 2026 Evert Daniel Romero Garrido <taniapbx@gmail.com> - 5.0.0-3
 - jQuery 3: bootstrap-select 1.13.18 (jQuery 3 / Bootstrap 3.4); event
   shorthands ported to .on().
 - Requires issabel-framework >= 5.0.0-11 (jQuery 3.7.1, jQuery UI 1.14.2).
 
-* Mon Nov 16 2026 Issabel modernization <noreply@issabel.invalid> - 5.0.0-2
+* Mon Nov 16 2026 Evert Daniel Romero Garrido <taniapbx@gmail.com> - 5.0.0-2
 - Port to AlmaLinux 10, PHP 8.5 and Asterisk 24: no yum, no /tmp copy,
   installer runs as asterisk, %files owns only the module; SOAP class
   loads on PHP 8; CSRF token on save; DND/CF update device states like
