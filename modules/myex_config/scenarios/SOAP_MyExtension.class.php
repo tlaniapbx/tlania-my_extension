@@ -27,7 +27,7 @@ require_once("$root/modules/myex_config/libs/core.class.php");
 class SOAP_MyExtension extends core_MyExtension
 {
     /**
-     * SOAP Server Object
+     * Objeto del servidor SOAP
      *
      * @var object
      */
@@ -36,7 +36,7 @@ class SOAP_MyExtension extends core_MyExtension
     /**
      * Constructor
      *
-     * @param  object   $objSOAPServer     SOAP Server Object
+     * @param  object   $objSOAPServer     Objeto del servidor SOAP
      */
     public function __construct($objSOAPServer)
     {
@@ -44,13 +44,13 @@ class SOAP_MyExtension extends core_MyExtension
         $this->objSOAPServer = $objSOAPServer;
     }
 
-    // A request member, or NULL when the client did not send it
+    // Un miembro de la petición, o NULL cuando el cliente no lo envió
     private static function _param($request, $name)
     {
         return (is_object($request) && isset($request->$name)) ? $request->$name : NULL;
     }
 
-    // Send the SOAP fault for the last error
+    // Envía el SOAP fault del último error
     private function _fault()
     {
         $eMSG = parent::getError();
@@ -60,9 +60,9 @@ class SOAP_MyExtension extends core_MyExtension
     }
 
     /**
-     * Static function that calls to the function getFP of its parent
+     * Función estática que llama a la función getFP de su padre
      *
-     * @return  array     Array with the definition of the function points.
+     * @return  array     Arreglo con la definición de los puntos de función.
      */
     public static function getFP()
     {
@@ -70,12 +70,12 @@ class SOAP_MyExtension extends core_MyExtension
     }
 
     /**
-     * Function that implements the SOAP call to set the option call waiting to the extension of the authenticated user. If an error 
-     * exists a SOAP fault is thrown
+     * Función que implementa la llamada SOAP para establecer la opción de llamada en espera para la extensión del usuario autenticado. Si ocurre un error 
+     * se lanza un SOAP fault
      * 
      * @param mixed request:
-     *                  callWaiting:   (boolean) TRUE the call waiting will be set to 'on', FALSE it will be set to 'off'
-     * @return  mixed   Array with boolean data, true if was successful or false if an error exists
+     *                  callWaiting:   (boolean) TRUE activa la llamada en espera ('on'), FALSE la desactiva ('off')
+     * @return  mixed   Arreglo con datos booleanos, true si tuvo éxito o false si ocurre un error
      */
     public function setCallWaiting($request)
     {
@@ -85,17 +85,17 @@ class SOAP_MyExtension extends core_MyExtension
     }
 
     /**
-     * Function that implements the SOAP call to set the option call monitor to the extension of the authenticated user. If an error 
-     * exists a SOAP fault is thrown
+     * Función que implementa la llamada SOAP para establecer la opción de monitoreo de llamadas para la extensión del usuario autenticado. Si ocurre un error 
+     * se lanza un SOAP fault
      * 
      * @param mixed request:
-     *                  recordingIN_external  (string) this option can be Always, Never or Don't Care
-     *                  recordingIN_internal  (string) this option can be Always, Never or Don't Care
-     *                  recordingON_demand    (string) this option can be Disabled or Enabled
-     *                  recordingOUT_external (string) this option can be Always, Never or Don't Care
-     *                  recordingOUT_internal (string) this option can be Always, Never or Don't Care
-     *                  recordingPriority     (integer) this option can be a numeric value between 0 and 20
-     * @return  mixed   Array with boolean data, true if was successful or false if an error exists
+     *                  recordingIN_external  (string) esta opción puede ser Always, Never o Don't Care
+     *                  recordingIN_internal  (string) esta opción puede ser Always, Never o Don't Care
+     *                  recordingON_demand    (string) esta opción puede ser Disabled o Enabled
+     *                  recordingOUT_external (string) esta opción puede ser Always, Never o Don't Care
+     *                  recordingOUT_internal (string) esta opción puede ser Always, Never o Don't Care
+     *                  recordingPriority     (integer) esta opción puede ser un valor numérico entre 0 y 20
+     * @return  mixed   Arreglo con datos booleanos, true si tuvo éxito o false si ocurre un error
      */
     public function setCallMonitor($request)
     {
@@ -108,12 +108,12 @@ class SOAP_MyExtension extends core_MyExtension
     }
 
     /**
-     * Function that implements the SOAP call to set the option do not Disturb to the extension of the authenticated user. If an error 
-     * exists a SOAP fault is thrown
+     * Función que implementa la llamada SOAP para establecer la opción de no molestar para la extensión del usuario autenticado. Si ocurre un error 
+     * se lanza un SOAP fault
      * 
      * @param mixed request:
-     *                  doNotDisturb:   (boolean) TRUE the do not Disturb option will be set to 'on', FALSE it will be set to 'off'
-     * @return  mixed   Array with boolean data, true if was successful or false if an error exists
+     *                  doNotDisturb:   (boolean) TRUE activa la opción no molestar ('on'), FALSE la desactiva ('off')
+     * @return  mixed   Arreglo con datos booleanos, true si tuvo éxito o false si ocurre un error
      */
     public function setDoNotDisturb($request)
     {
@@ -123,18 +123,18 @@ class SOAP_MyExtension extends core_MyExtension
     }
 
     /**
-     * Function that implements the SOAP call to set the option call forward to the extension of the authenticated user. If an error 
-     * exists a SOAP fault is thrown
+     * Función que implementa la llamada SOAP para establecer la opción de desvío de llamadas para la extensión del usuario autenticado. Si ocurre un error 
+     * se lanza un SOAP fault
      * 
      * @param mixed request:
-     *                  callForward:                        (boolean,Optional) true will set a call forward, false will not
-     *                  phoneNumberCallForward:             (integer, Optional) Number for the call forward
-     *                  callForwardUnavailable:             (boolean, Optional) true will set a call forward on unavailable, false 
-     *                                                                          will not
-     *                  phoneNumberCallForwardUnavailable:  (integer, Optional) Number for the call forward on unavailable
-     *                  callForwardBusy:                    (boolean, Optional) true will set a call forward on busy, false will not
-     *                  $phoneNumberCallForwardBusy:        (integer, Optional) Number for the call forward on busy
-     * @return  mixed   Array with boolean data, true if was successful or false if an error exists
+     *                  callForward:                        (boolean,Optional) true establece un desvío, false no
+     *                  phoneNumberCallForward:             (integer, Optional) Número del desvío
+     *                  callForwardUnavailable:             (boolean, Optional) true establece un desvío por no disponible, false 
+     *                                                                          no
+     *                  phoneNumberCallForwardUnavailable:  (integer, Optional) Número del desvío por no disponible
+     *                  callForwardBusy:                    (boolean, Optional) true establece un desvío por ocupado, false no
+     *                  $phoneNumberCallForwardBusy:        (integer, Optional) Número del desvío por ocupado
+     * @return  mixed   Arreglo con datos booleanos, true si tuvo éxito o false si ocurre un error
      */
     public function setCallForward($request)
     {

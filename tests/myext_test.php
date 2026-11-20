@@ -1,29 +1,29 @@
 <?php
 /*
- * Regression test for the my_extension module port (PHP 8.5, Asterisk 24,
- * issabelPBX parity, EL10 packaging installer).
+ * Prueba de regresión del port del módulo my_extension (PHP 8.5, Asterisk 24,
+ * paridad con issabelPBX, instalador del paquete EL10).
  *
  * Covered:
- *  - libs/paloSantoMyExtension.class.php: astdb writes plus the device states
- *    issabelPBX's donotdisturb_set() / callforward_set_number() set
+ *  - libs/paloSantoMyExtension.class.php: escrituras en astdb más los estados de dispositivo
+ *    que establecen donotdisturb_set() / callforward_set_number() de issabelPBX
  *    (Custom:DND<ext>, Custom:DEVDND<dev>, Custom:CF<ext>, Custom:DEVCF<dev>),
- *    deleting an absent key, AMI connection failure.
- *  - libs/core.class.php + scenarios/SOAP_MyExtension.class.php: PHP 8
- *    constructors, null-safe SOAP parameters, self-only extension lookup.
- *  - index.php: CSRF token, qrcode without qr_batch, escaped legend, DSN.
- *  - setup/installer.php: ACL grant for the non-administrator groups.
+ *    borrado de una clave ausente, fallo de conexión AMI.
+ *  - libs/core.class.php + scenarios/SOAP_MyExtension.class.php: constructores
+ *    de PHP 8, parámetros SOAP seguros ante nulos, búsqueda de extensión solo propia.
+ *  - index.php: token CSRF, qrcode sin qr_batch, leyenda escapada, DSN.
+ *  - setup/installer.php: concesión de ACL para los grupos no administradores.
  *
- * AGI_AsteriskManager is replaced by a fake that records every call, index.php
- * functions are extracted with token_get_all(), and the framework libraries
- * come from the framework checkout next to this repository, so no Issabel,
- * Asterisk or database installation is needed.
+ * AGI_AsteriskManager se reemplaza por una simulación que registra cada llamada, las funciones
+ * de index.php se extraen con token_get_all(), y las bibliotecas del framework
+ * provienen de la copia del framework junto a este repositorio, por lo que no se necesita instalación de Issabel,
+ * Asterisk ni de base de datos.
  *
- * Usage: php tests/myext_test.php
- *        MYEXT_REPO=<other checkout> php tests/myext_test.php   (test another tree)
- *        MYEXT_FRAMEWORK=<framework html dir> php tests/myext_test.php
- * Prints one PASS/FAIL line per assertion; exits 1 when any assertion fails.
- * Scratch files live in a fresh directory under the system temp dir and are
- * removed at exit.
+ * Uso: php tests/myext_test.php
+ *        MYEXT_REPO=<otra copia> php tests/myext_test.php   (probar otro árbol)
+ *        MYEXT_FRAMEWORK=<directorio html del framework> php tests/myext_test.php
+ * Imprime una línea PASS/FAIL por aserción; termina con 1 cuando alguna aserción falla.
+ * Los archivos temporales viven en un directorio nuevo bajo el directorio temporal del sistema y se
+ * eliminan al salir.
  */
 
 error_reporting(E_ALL);
@@ -48,7 +48,7 @@ function check($name, $ok, $detail = '')
     if (!$ok) $failures++;
 }
 
-/* Run one group of checks; an uncaught error fails the group, not the run. */
+/* Ejecuta un grupo de verificaciones; un error no capturado hace fallar el grupo, no la ejecución. */
 function section($name, callable $fn)
 {
     $GLOBALS['php_messages'] = array();
@@ -62,7 +62,7 @@ function section($name, callable $fn)
         implode("\n  ", $GLOBALS['php_messages']));
 }
 
-/* Source of a top-level function from $file (keyword to closing brace), or NULL. */
+/* Código fuente de una función de nivel superior de $file (de la palabra clave a la llave de cierre), o NULL. */
 function extract_function($file, $name)
 {
     if (!is_file($file)) return NULL;
@@ -88,7 +88,7 @@ function extract_function($file, $name)
     return NULL;
 }
 
-/* Define the named functions of $file in this process; FALSE when one is missing. */
+/* Define las funciones indicadas de $file en este proceso; FALSE cuando falta alguna. */
 function load_functions($file, array $names)
 {
     $ok = TRUE;
@@ -105,14 +105,14 @@ function load_functions($file, array $names)
     return $ok;
 }
 
-/* ---------------------------------------------------------------- fake AMI */
+/* ---------------------------------------------------------------- AMI simulado */
 
-$ami_connect_ok = TRUE;   // what connect() returns
-$ami_store = array();     // astdb: '/FAMILY/key' => value
-$ami_globals = array();   // dialplan globals readable with Getvar
+$ami_connect_ok = TRUE;   // lo que devuelve connect()
+$ami_store = array();     // astdb: '/FAMILY/key' => valor
+$ami_globals = array();   // variables globales del dialplan legibles con Getvar
 $ami_log = array();       // every write: 'put F/k v', 'del F/k', 'setvar VAR=VALUE'
 
-// Stands in for issabelPBX's /var/lib/asterisk/agi-bin/phpagi-asmanager.php
+// Sustituye a /var/lib/asterisk/agi-bin/phpagi-asmanager.php de issabelPBX
 class AGI_AsteriskManager
 {
     function connect($server = NULL, $username = NULL, $secret = NULL, $events = 'on')
@@ -122,7 +122,7 @@ class AGI_AsteriskManager
 
     function disconnect() {}
 
-    // Asterisk's CLI strips the double quotes the module puts around values
+    // El CLI de Asterisk elimina las comillas dobles que el módulo pone alrededor de los valores
     private static function unquote($v)
     {
         $v = (string)$v;
@@ -137,7 +137,7 @@ class AGI_AsteriskManager
         return TRUE;
     }
 
-    // Like Asterisk: "Database entry does not exist." for an absent key
+    // Como Asterisk: "Database entry does not exist." para una clave ausente
     function database_del($family, $key)
     {
         $GLOBALS['ami_log'][] = "del $family/$key";
@@ -234,14 +234,14 @@ register_shutdown_function(function () use ($scratch) {
     rmdir($scratch);
 });
 
-// ACL database for the SOAP layer: alice owns 100, bob has no extension
+// Base de datos ACL para la capa SOAP: alice posee 100, bob no tiene extensión
 $aclDB = "$scratch/acl.db";
 $pdo = new PDO("sqlite:$aclDB");
 $pdo->exec("CREATE TABLE acl_user (id INTEGER PRIMARY KEY, name VARCHAR(50), description VARCHAR(180), md5_password VARCHAR(50), extension VARCHAR(20))");
 $pdo->exec("INSERT INTO acl_user (id, name, description, md5_password, extension) VALUES (1, 'admin', 'admin', '', '999'), (2, 'alice', 'alice', '', '100'), (3, 'bob', 'bob', '', '')");
 $pdo = NULL;
 
-// Document root: framework libs + this module; stub configuration
+// Raíz de documentos: bibliotecas del framework + este módulo; configuración simulada
 $docroot = "$scratch/html";
 mkdir($docroot);
 symlink("$framework/libs", "$docroot/libs");
@@ -273,7 +273,7 @@ function myext($astman = TRUE)
     return $p;
 }
 
-/* ------------------------------------------------- DND and its device states */
+/* ------------------------------------------------- DND y sus estados de dispositivo */
 
 section('dnd', function () {
     $devs = array('/AMPUSER/100/device' => '100&2100');
@@ -301,23 +301,23 @@ section('dnd', function () {
             'setvar DEVICE_STATE(Custom:DEVDND2100)=NOT_INUSE')),
         implode(', ', setvars()));
 
-    // issabelPBX sets DNDDEVSTATE only when USEDEVSTATE is on (no DND hints otherwise)
+    // issabelPBX establece DNDDEVSTATE solo cuando USEDEVSTATE está activo (sin hints de DND en caso contrario)
     ami_reset($devs, array());
     $ok = myext()->setConfig_DoNotDisturb('on', '100');
     check('dnd on without DNDDEVSTATE: astdb written, no device state', $ok === TRUE
         && in_array('put DND/100 YES', $GLOBALS['ami_log']) && count(setvars()) == 0,
         implode(', ', $GLOBALS['ami_log']));
 
-    // user without devices: only the user state, no Custom:DEVDND with an empty name
+    // usuario sin dispositivos: solo el estado del usuario, sin Custom:DEVDND con un nombre vacío
     ami_reset(array(), array('DNDDEVSTATE' => 'TRUE'));
     myext()->setConfig_DoNotDisturb('on', '100');
     check('dnd on without devices: only Custom:DND100',
         setvars() == array('setvar DEVICE_STATE(Custom:DND100)=BUSY'), implode(', ', setvars()));
 });
 
-/* A failed device-state update used to report an error while DND/CF stayed
- * changed in the astdb: the change is now undone, so the error means that
- * nothing changed. */
+/* Una actualización fallida del estado de dispositivo solía informar un error mientras DND/CF permanecían
+ * cambiados en astdb: ahora el cambio se deshace, de modo que el error significa que
+ * nada cambió. */
 section('device state failure undoes the change', function () {
     $devs = array('/AMPUSER/100/device' => '100&2100');
     ami_reset($devs, array('DNDDEVSTATE' => 'TRUE'));
@@ -340,7 +340,7 @@ section('device state failure undoes the change', function () {
         && ($GLOBALS['ami_store']['/CF/100'] ?? NULL) === '555', json_encode($GLOBALS['ami_store']));
 });
 
-/* -------------------------------------------------- CF and its device states */
+/* -------------------------------------------------- CF y sus estados de dispositivo */
 
 section('cf', function () {
     $devs = array('/AMPUSER/100/device' => '100&2100');
@@ -372,8 +372,8 @@ section('cf', function () {
     check('cf set with a non-numeric number: rejected, nothing written',
         $ok === FALSE && count($GLOBALS['ami_log']) == 0);
 
-    // a trailing newline must not slip past the digit check into the
-    // AMI "database put" command line
+    // un salto de línea final no debe pasar la verificación de dígitos hacia la
+    // línea de comando "database put" de AMI
     foreach (array('CF' => 'setConfig_CallForward', 'CFU' => 'setConfig_CallForwardOnUnavail',
                    'CFB' => 'setConfig_CallForwardOnBusy') as $fam => $fn) {
         ami_reset($devs, array('CFDEVSTATE' => 'TRUE'));
@@ -382,7 +382,7 @@ section('cf', function () {
             $ok === FALSE && count($GLOBALS['ami_log']) == 0);
     }
 
-    // issabelPBX keeps device states for CF only, never for CFU/CFB
+    // issabelPBX mantiene estados de dispositivo solo para CF, nunca para CFU/CFB
     ami_reset($devs, array('CFDEVSTATE' => 'TRUE'));
     $u = myext()->setConfig_CallForwardOnUnavail('on', '5550001', '100');
     $b = myext()->setConfig_CallForwardOnBusy('on', '5550002', '100');
@@ -396,7 +396,7 @@ section('cf', function () {
     check('cf set without CFDEVSTATE: no device state', count(setvars()) == 0);
 });
 
-/* ------------------------------------------------------ absent keys, CW, rec */
+/* ------------------------------------------------------ claves ausentes, CW, rec */
 
 section('absent keys', function () {
     ami_reset();
@@ -426,7 +426,7 @@ section('absent keys', function () {
         $p->setRecordSettings('100', array_merge($rec, array('recording_ondemand' => 'x'))) === FALSE);
 });
 
-/* ------------------------------------------------------- AMI connect failure */
+/* ------------------------------------------------------- fallo de conexión AMI */
 
 section('ami failure', function () {
     ami_reset();
@@ -503,7 +503,7 @@ section('soap', function () use ($module) {
     check('soap setCallMonitor with missing parameters: SOAP fault, nothing written',
         $r == array('return' => FALSE) && count($srv->faults) == 1 && count($GLOBALS['ami_log']) == 0);
 
-    // self-only: a user without an extension, or unknown to the ACL, changes nothing
+    // solo propio: un usuario sin extensión, o desconocido para la ACL, no cambia nada
     foreach (array('bob', 'mallory') as $u) {
         $_SERVER['PHP_AUTH_USER'] = $u;
         $srv = new FakeSoapServer();
@@ -544,7 +544,7 @@ class FakeSmarty
     }
 }
 
-// Stubs for what saveNewMyExtension() calls after the token check
+// Simulaciones de lo que saveNewMyExtension() llama tras la verificación del token
 $form_validations = 0;
 class paloForm
 {
@@ -600,7 +600,7 @@ section('csrf', function () use ($module) {
     $_POST = array();
 });
 
-/* ------------------------------------------------- index.php: qrcode, legend */
+/* ------------------------------------------------- index.php: qrcode, leyenda */
 
 class FakeQR
 {
@@ -638,7 +638,7 @@ section('qrcode', function () use ($module) {
         && $qr->calls[0] == array('100', 'Alice', 's3cret', '10.0.0.1', '<x>{1}</x>'), var_export($qr->calls, TRUE));
 
     $qr = new FakeQR();
-    $GLOBALS['fake_db_row'] = FALSE;   // DB error: getFirstRowQuery() returns FALSE
+    $GLOBALS['fake_db_row'] = FALSE;   // Error de DB: getFirstRowQuery() devuelve FALSE
     $out = qrcodeMyExtension($qr, new FakeDB(), myext(), '100', 'Yealink', '10.0.0.1');
     check('qrcode with a failed secret lookup: empty secret, no TypeError',
         $out === 'QRDATA' && $qr->calls[0][2] === '');

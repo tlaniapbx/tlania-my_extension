@@ -23,7 +23,7 @@
   $Id: paloSantoMyExtension.class.php, Thu 20 May 2021 08:45:06 AM EDT, nicolas@issabel.com
 */
 
-// AGI_AsteriskManager comes from issabelPBX (the tests load a fake instead)
+// AGI_AsteriskManager proviene de issabelPBX (las pruebas cargan uno simulado)
 if (!class_exists('AGI_AsteriskManager')) {
     require_once "/var/lib/asterisk/agi-bin/phpagi-asmanager.php";
 }
@@ -57,7 +57,7 @@ class paloSantoMyExtension {
         $this->astman = null;
     }
 
-    // FALSE (with errMsg set) when there is no AMI connection
+    // FALSE (con errMsg establecido) cuando no hay conexión AMI
     private function _hasAMI()
     {
         if (is_null($this->astman)) {
@@ -67,7 +67,7 @@ class paloSantoMyExtension {
         return true;
     }
 
-    // Delete an astdb key; a key that is already absent counts as deleted.
+    // Elimina una clave de astdb; una clave que ya no existe cuenta como eliminada.
     private function _deleteKey($family, $key)
     {
         if ($this->astman->database_del($family, $key)) return true;
@@ -75,16 +75,16 @@ class paloSantoMyExtension {
     }
 
     /*
-     * Device states, as issabelPBX's donotdisturb_set() and
-     * callforward_set_number() update them: Custom:<prefix><extension> and
-     * Custom:DEV<prefix><device> for every device in AMPUSER/<ext>/device,
-     * BUSY when the feature is on, NOT_INUSE when off. issabelPBX only does
-     * this with USEDEVSTATE, which is when its dialplan defines the global
-     * $flag (DNDDEVSTATE / CFDEVSTATE, "so AGI scripts can determine"); the
-     * flag is read through the same AMI connection.
+     * Estados de dispositivo, tal como los actualizan donotdisturb_set() y
+     * callforward_set_number() de issabelPBX: Custom:<prefijo><extensión> y
+     * Custom:DEV<prefijo><dispositivo> para cada dispositivo en AMPUSER/<ext>/device,
+     * BUSY cuando la función está activa, NOT_INUSE cuando está desactivada. issabelPBX solo hace
+     * esto con USEDEVSTATE, que es cuando su dialplan define la variable global
+     * $flag (DNDDEVSTATE / CFDEVSTATE, "so AGI scripts can determine"); el
+     * flag se lee a través de la misma conexión AMI.
      */
-    /* Put back the astdb value read before a change ($previous === false: the
-     * key did not exist), so a reported error means that nothing changed. */
+    /* Restituye el valor de astdb leído antes de un cambio ($previous === false: la
+     * clave no existía), de modo que un error informado significa que nada cambió. */
     private function _restoreKey($family, $key, $previous)
     {
         if ($previous === false) $this->_deleteKey($family, $key);

@@ -33,28 +33,28 @@ require_once("$root/modules/myex_config/libs/paloSantoMyExtension.class.php");
 class core_MyExtension
 {
     /**
-     * Object paloACL
+     * Objeto paloACL
      *
      * @var object
      */
     private $_pACL;
 
     /**
-     * Array that contains a paloDB Object, the key is the DSN of a specific database
+     * Arreglo que contiene un objeto paloDB; la clave es el DSN de una base de datos específica
      *
      * @var array
      */
     private $_dbCache;
 
     /**
-     * ACL User ID for authenticated user
+     * ID de usuario ACL del usuario autenticado
      *
      * @var integer
      */
     private $_id_user;
 
     /**
-     * Description error message
+     * Mensaje de descripción del error
      *
      * @var array
      */
@@ -73,9 +73,9 @@ class core_MyExtension
     }
 
      /**
-     * Static function that creates an array with all the functional points with the parameters IN and OUT
+     * Función estática que crea un arreglo con todos los puntos funcionales con los parámetros IN y OUT
      *
-     * @return  array     Array with the definition of the function points.
+     * @return  array     Arreglo con la definición de los puntos de función.
      */
     public static function getFP()
     {
@@ -125,10 +125,10 @@ class core_MyExtension
     }
 
     /**
-     * Function that creates, if do not exist in the attribute dbCache, a new paloDB object for the given DSN
+     * Función que crea, si no existe en el atributo dbCache, un nuevo objeto paloDB para el DSN indicado
      *
-     * @param   string   $sDSN   DSN of a specific database
-     * @return  object   paloDB object for the entered database
+     * @param   string   $sDSN   DSN de una base de datos específica
+     * @return  object   objeto paloDB para la base de datos indicada
      */
     private function & _getDB($sDSN)
     {
@@ -139,9 +139,9 @@ class core_MyExtension
     }
 
     /**
-     * Function that creates, if do not exist in the attribute _pACL, a new paloACL object
+     * Función que crea, si no existe en el atributo _pACL, un nuevo objeto paloACL
      *
-     * @return  object   paloACL object
+     * @return  object   objeto paloACL
      */
     private function & _getACL()
     {
@@ -154,7 +154,7 @@ class core_MyExtension
         return $this->_pACL;
     }
 
-    // Fill errMsg (the SOAP fault fields) and return false
+    // Llena errMsg (los campos del SOAP fault) y devuelve false
     private function _fail($code, $message, $detail, $class = NULL)
     {
         $this->errMsg = array(
@@ -167,9 +167,9 @@ class core_MyExtension
     }
 
     /**
-     * Function that reads the login user ID, that assumed is on $_SERVER['PHP_AUTH_USER']
+     * Función que lee el ID del usuario autenticado, que se asume está en $_SERVER['PHP_AUTH_USER']
      *
-     * @return  integer   ACL User ID for authenticated user, or NULL if the user in $_SERVER['PHP_AUTH_USER'] does not exist
+     * @return  integer   ID de usuario ACL del usuario autenticado, o NULL si el usuario en $_SERVER['PHP_AUTH_USER'] no existe
      */
     private function _leerIdUser()
     {
@@ -187,16 +187,16 @@ class core_MyExtension
     }
 
     /**
-     * Function that gets the extension of the login user, that assumed is on $_SERVER['PHP_AUTH_USER']
+     * Función que obtiene la extensión del usuario autenticado, que se asume está en $_SERVER['PHP_AUTH_USER']
      *
-     * @return  string   extension of the login user, or NULL if the user in $_SERVER['PHP_AUTH_USER'] does not have an extension
-     *                   assigned
+     * @return  string   extensión del usuario autenticado, o NULL si el usuario en $_SERVER['PHP_AUTH_USER'] no tiene una extensión
+     * asignada
      */
     private function _leerExtension()
     {
-        // Identify the user to find the extension. Without a user ID stop
-        // here: paloACL::getUsers(NULL) lists every user, and the first one's
-        // extension is not the caller's.
+        // Identifica al usuario para encontrar la extensión. Sin un ID de usuario se detiene
+        // aquí: paloACL::getUsers(NULL) lista a todos los usuarios, y la extensión del
+        // primero no es la del llamador.
         $id_user = $this->_leerIdUser();
         if (is_null($id_user)) return NULL;
         $pACL = $this->_getACL();
@@ -206,7 +206,7 @@ class core_MyExtension
             return NULL;
         }
 
-        // Check that the user has an extension
+        // Verifica que el usuario tenga una extensión
         $extension = isset($user[0][3]) ? trim((string)$user[0][3]) : '';
         if ($extension == "") {
             $this->_fail('EXTENSION', 'Extension lookup failed',
@@ -216,7 +216,7 @@ class core_MyExtension
         return $extension;
     }
 
-    // A paloSantoMyExtension connected to AMI, or NULL (errMsg set)
+    // Un paloSantoMyExtension conectado a AMI, o NULL (errMsg establecido)
     private function _openMyExtension()
     {
         $pMyExtension = new paloSantoMyExtension();
@@ -228,10 +228,10 @@ class core_MyExtension
     }
 
     /**
-     * Functional point that sets the option call waiting to the extension of the authenticated user
+     * Punto funcional que establece la opción de llamada en espera para la extensión del usuario autenticado
      *
-     * @param   boolean     $callWaiting   true the call waiting will be set to on, false it will be set to off
-     * @return  boolean   True if the call waiting was set, or false if an error exists
+     * @param   boolean     $callWaiting   true activa la llamada en espera, false la desactiva
+     * @return  boolean   True si se estableció la llamada en espera, o false si ocurre un error
      */
     protected function applyCallWaiting($callWaiting)
     {
@@ -251,15 +251,15 @@ class core_MyExtension
     }
 
     /**
-     * Functional point that sets the option call monitor to the extension of the authenticated user
+     * Punto funcional que establece la opción de monitoreo de llamadas para la extensión del usuario autenticado
      *
-     * @param   string     $recordingIN_external    this option can be Always, Never or Don't Care
-     * @param   string     $recordingIN_internal    this option can be Always, Never or Don't Care
-     * @param   string     $recordingON_demand      this option can be Disabled or Enabled
-     * @param   string     $recordingOUT_external   this option can be Always, Never or Don't Care
-     * @param   string     $recordingOUT_internal   this option can be Always, Never or Don't Care
-     * @param   string     $recordingPriority       this option can be a numeric value between 0 and 20
-     * @return  boolean    True if the call monitor was set, or false if an error exists
+     * @param   string     $recordingIN_external    esta opción puede ser Always, Never o Don't Care
+     * @param   string     $recordingIN_internal    esta opción puede ser Always, Never o Don't Care
+     * @param   string     $recordingON_demand      esta opción puede ser Disabled o Enabled
+     * @param   string     $recordingOUT_external   esta opción puede ser Always, Never o Don't Care
+     * @param   string     $recordingOUT_internal   esta opción puede ser Always, Never o Don't Care
+     * @param   string     $recordingPriority       esta opción puede ser un valor numérico entre 0 y 20
+     * @return  boolean    True si se estableció el monitoreo de llamadas, o false si ocurre un error
      */
     protected function applyCallMonitor($recordingIN_external, $recordingIN_internal, $recordingON_demand, $recordingOUT_external, $recordingOUT_internal, $recordingPriority)
     {
@@ -290,16 +290,16 @@ class core_MyExtension
     }
 
     /**
-     * Functional point that sets the call forward options to the extension of the authenticated user. Each option is
-     * changed only when its parameter is sent.
+     * Punto funcional que establece las opciones de desvío de llamadas para la extensión del usuario autenticado. Cada opción se
+     * modifica solo cuando se envía su parámetro.
      *
-     * @param   boolean    $callForward                          (Optional) true sets a call forward, false removes it
-     * @param   integer    $phoneNumberCallForward               (Optional) number for the call forward
-     * @param   boolean    $callForwardUnavailable               (Optional) true sets a call forward on unavailable, false removes it
-     * @param   integer    $phoneNumberCallForwardUnavailable    (Optional) number for the call forward on unavailable
-     * @param   boolean    $callForwardBusy                      (Optional) true sets a call forward on busy, false removes it
-     * @param   integer    $phoneNumberCallForwardBusy           (Optional) number for the call forward on busy
-     * @return  boolean    True if the call forward was set, or false if an error exists
+     * @param   boolean    $callForward                          (Opcional) true establece un desvío, false lo elimina
+     * @param   integer    $phoneNumberCallForward               (Opcional) número del desvío
+     * @param   boolean    $callForwardUnavailable               (Opcional) true establece un desvío por no disponible, false lo elimina
+     * @param   integer    $phoneNumberCallForwardUnavailable    (Opcional) número del desvío por no disponible
+     * @param   boolean    $callForwardBusy                      (Opcional) true establece un desvío por ocupado, false lo elimina
+     * @param   integer    $phoneNumberCallForwardBusy           (Opcional) número del desvío por ocupado
+     * @return  boolean    True si se estableció el desvío, o false si ocurre un error
      */
     protected function applyCallForward($callForward, $phoneNumberCallForward, $callForwardUnavailable, $phoneNumberCallForwardUnavailable, $callForwardBusy, $phoneNumberCallForwardBusy)
     {
@@ -335,10 +335,10 @@ class core_MyExtension
     }
 
     /**
-     * Functional point that sets the option do not disturb to the extension of the authenticated user
+     * Punto funcional que establece la opción de no molestar para la extensión del usuario autenticado
      *
-     * @param   boolean     $doNotDisturb   true the do not disturb will be set to on, false it will be set to off
-     * @return  boolean   True if the do not disturb was set, or false if an error exists
+     * @param   boolean     $doNotDisturb   true activa no molestar, false lo desactiva
+     * @return  boolean   True si se estableció no molestar, o false si ocurre un error
      */
     protected function applyDoNotDisturb($doNotDisturb)
     {
@@ -359,9 +359,9 @@ class core_MyExtension
 
     /**
      * 
-     * Function that returns the error message
+     * Función que devuelve el mensaje de error
      *
-     * @return  string   Message error if had an error.
+     * @return  string   Mensaje de error si hubo un error.
      */
     public function getError()
     {

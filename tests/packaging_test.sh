@@ -1,7 +1,7 @@
 #!/bin/bash
-# Static packaging checks for issabel-my_extension on EL10 (AlmaLinux 10, dnf,
+# Comprobaciones estáticas de empaquetado de issabel-my_extension en EL10 (AlmaLinux 10, dnf,
 # PHP 8.5, Asterisk 24).
-# Usage: bash tests/packaging_test.sh   (from anywhere; exits 1 on any FAIL)
+# Uso: bash tests/packaging_test.sh   (desde cualquier lugar; termina con 1 ante cualquier FAIL)
 set -u
 
 REPO=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
@@ -13,19 +13,19 @@ JS=$MODULE/themes/default/js/javascript.js
 fails=0
 pass() { echo "PASS: $*"; }
 fail() { echo "FAIL: $*"; fails=$((fails + 1)); }
-# check "description" command...: PASS when the command succeeds
+# check "description" command...: PASS cuando el comando tiene éxito
 check() { local d=$1; shift; if "$@" >/dev/null 2>&1; then pass "$d"; else fail "$d"; fi; }
-# refute "description" command...: PASS when the command fails (pattern absent)
+# refute "description" command...: PASS cuando el comando falla (patrón ausente)
 refute() { local d=$1; shift; if "$@" >/dev/null 2>&1; then fail "$d"; else pass "$d"; fi; }
 
-# Spec without %changelog (history may mention removed things).
+# Spec sin %changelog (el historial puede mencionar cosas eliminadas).
 BODY=$(sed '/^%changelog/,$d' "$SPEC")
-# Scriptlets only (%post, %preun, ...), up to %files.
+# Solo scriptlets (%post, %preun, ...), hasta %files.
 SCRIPTS=$(sed -n '/^%\(pre\|post\|preun\|postun\)\b/,/^%files/p' "$SPEC")
-# %files section only.
+# Solo la sección %files.
 FILES=$(sed -n '/^%files/,/^%changelog/p' "$SPEC")
 
-# --- spec: dependencies ---
+# --- spec: dependencias ---
 refute "spec: no yum dependency" grep -Eq '^Requires(\([a-z,]+\))?:.*\byum\b' <<<"$BODY"
 refute "spec: no file requires on /bin or /sbin paths" \
     grep -Eq '^(Requires|Requires\([a-z,]+\)):[[:space:]]*/(s?bin)/' <<<"$BODY"
@@ -74,7 +74,7 @@ refute "installer: no /tmp paths" grep -q '/tmp' "$INSTALLER"
 check "installer: refuses to run as root" grep -q 'posix_geteuid() === 0' "$INSTALLER"
 check "installer: uses PDO" grep -q 'new PDO(' "$INSTALLER"
 
-# --- module sources ---
+# --- módulos fuente ---
 refute "module: no PHP4-style constructors in the SOAP classes" \
     grep -Eq 'function[[:space:]]+(core_MyExtension|SOAP_MyExtension)[[:space:]]*\(' \
     "$MODULE/libs/core.class.php" "$MODULE/scenarios/SOAP_MyExtension.class.php"

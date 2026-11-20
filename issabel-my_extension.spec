@@ -9,20 +9,20 @@ Group:   Applications/System
 Source0: issabel-%{modname}-%{version}.tar.gz
 #Source0: %{modname}_%{version}-4.tgz
 BuildArch: noarch
-# %%post: issabel-menumerge, issabel-menuremove; setup/installer.php runs as
-# asterisk through runuser/setsid (util-linux) with php-cli + PDO SQLite
+# %%post: issabel-menumerge, issabel-menuremove; setup/installer.php se ejecuta como
+# asterisk mediante runuser/setsid (util-linux) con php-cli + PDO SQLite
 Requires(post): issabel-framework >= 5.0.0-11
 Requires(post): util-linux
 Requires(post): php-cli
 Requires(post): php-pdo
 Requires(preun): issabel-framework >= 5.0.0-11
-# generarDSNSistema() rawurlencodes the DSN credentials, paloACL, SOAPhandler
+# generarDSNSistema() aplica rawurlencode a las credenciales del DSN, paloACL, SOAPhandler
 Requires: issabel-framework >= 5.0.0-11
 # AGI_AsteriskManager: /var/lib/asterisk/agi-bin/phpagi-asmanager.php
 Requires: issabelPBX >= 2.12.0
 Requires: php-cli
 Requires: php-pdo
-# Only the SOAP endpoint (scenarios/soap.php) needs it
+# Solo el endpoint SOAP (scenarios/soap.php) lo necesita
 Recommends: php-soap
 
 Obsoletes: elastix-my_extension
@@ -37,11 +37,11 @@ Issabel My Extension
 %install
 rm -rf %{buildroot}
 
-# Web module
+# Módulo web
 mkdir -p    %{buildroot}/var/www/html/modules/
 mv modules/myex_config %{buildroot}/var/www/html/modules/
 
-# Data the %%post scriptlet needs (menu.xml, setup/installer.php)
+# Datos que necesita el scriptlet %%post (menu.xml, setup/installer.php)
 mkdir -p    %{buildroot}/usr/share/issabel/module_installer/%{name}-%{version}-%{release}/
 mv setup/   %{buildroot}/usr/share/issabel/module_installer/%{name}-%{version}-%{release}/
 mv menu.xml %{buildroot}/usr/share/issabel/module_installer/%{name}-%{version}-%{release}/
@@ -49,15 +49,15 @@ mv menu.xml %{buildroot}/usr/share/issabel/module_installer/%{name}-%{version}-%
 %post
 pathModule="/usr/share/issabel/module_installer/%{name}-%{version}-%{release}"
 
-# Add module to Issabel menus.
+# Agregar el módulo a los menús de Issabel.
 issabel-menumerge "$pathModule/menu.xml"
 
-# Old builds registered the module under the menu id "myextension";
-# removing an id that does not exist is a no-op.
+# Las builds antiguas registraban el módulo con el id de menú "myextension";
+# eliminar un id que no existe no hace nada.
 issabel-menuremove "myextension"
 
-# Grant the settings page to every non-administrator group (acl.db belongs
-# to asterisk, so it runs as asterisk, without a shell, in its own session).
+# Otorgar la página de configuración a todo grupo no administrador (acl.db pertenece
+# a asterisk, por lo que se ejecuta como asterisk, sin shell, en su propia sesión).
 if ! setsid -w runuser -u asterisk -- /usr/bin/php "$pathModule/setup/installer.php" ; then
     echo "WARNING: $pathModule/setup/installer.php reported errors" >&2
 fi

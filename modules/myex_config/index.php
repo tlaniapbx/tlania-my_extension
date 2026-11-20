@@ -21,7 +21,7 @@
   +----------------------------------------------------------------------+
   $Id: index.php, Fri 20 Oct 2023 10:28:03 AM EDT, nicolas@issabel.com
 */
-//include issabel framework
+//incluir el framework de issabel
 include_once "libs/paloSantoForm.class.php";
 
 function _moduleContent(&$smarty, $module_name)
@@ -30,23 +30,23 @@ function _moduleContent(&$smarty, $module_name)
     include_once "libs/paloSantoConfig.class.php";
     include_once "libs/misc.lib.php";
 
-    //include module files
+    //incluir los archivos del módulo
     include_once "modules/$module_name/configs/default.conf.php";
     include_once "modules/$module_name/libs/paloSantoMyExtension.class.php";
 
     load_language_module($module_name);
 
-    //global variables
+    //variables globales
     global $arrConf;
     global $arrConfModule;
     $arrConf = array_merge($arrConf,$arrConfModule);
 
-    //folder path for custom templates
+    //ruta de la carpeta de plantillas personalizadas
     $base_dir = dirname($_SERVER['SCRIPT_FILENAME']);
     $templates_dir = (isset($arrConf['templates_dir']))?$arrConf['templates_dir']:'themes';
     $local_templates_dir = "$base_dir/modules/$module_name/".$templates_dir.'/'.$arrConf['theme'];
 
-    // The extension always comes from the ACL entry of the session user
+    // La extensión siempre proviene de la entrada ACL del usuario de la sesión
     global $pACL;
     $user = isset($_SESSION['issabel_user'])?$_SESSION['issabel_user']:"";
     $extension = $pACL->getUserExtension($user);
@@ -83,7 +83,7 @@ function _moduleContent(&$smarty, $module_name)
         $smarty->assign(array('SHOWQR'=>0));
     }
 
-    //actions
+    //acciones
     $action = isset($_REQUEST['action'])?$_REQUEST['action']:'';
     if($action=='') {
         if(isset($_REQUEST['save_new'])) {
@@ -93,7 +93,7 @@ function _moduleContent(&$smarty, $module_name)
     $content = "";
     switch($action){
         case "qrcode":
-            // Local DB handle: the framework's own $pDB must stay untouched
+            // Manejador de DB local: el $pDB propio del framework debe permanecer intacto
             $dsnAsterisk = generarDSNSistema('asteriskuser', 'asterisk');
             if (is_null($dsnAsterisk)) die(_tr("Could not read the database configuration"));
             $pDBAsterisk = new paloDB($dsnAsterisk);
@@ -116,9 +116,9 @@ function _moduleContent(&$smarty, $module_name)
 }
 
 /**
- * QR code with the provisioning data of $extension (base64 PNG from qr_batch),
- * or a plain message when it cannot be built. $myQR is NULL when qr_batch is
- * not installed; $pMyExtension may be disconnected (the name is then empty).
+ * Código QR con los datos de aprovisionamiento de $extension (PNG en base64 de qr_batch),
+ * o un mensaje simple cuando no se puede construir. $myQR es NULL cuando qr_batch no
+ * está instalado; $pMyExtension puede estar desconectado (el nombre queda entonces vacío).
  */
 function qrcodeMyExtension($myQR, $pDBAsterisk, $pMyExtension, $extension, $template, $asteriskip)
 {
@@ -146,7 +146,7 @@ function qrcodeMyExtension($myQR, $pDBAsterisk, $pMyExtension, $extension, $temp
     return $myQR->generateQR($extension, $extensionCID, $secret, $asteriskip, $xmltemplate);
 }
 
-// Per-session token that the save form must send back (CSRF protection)
+// Token por sesión que el formulario de guardado debe devolver (protección CSRF)
 function myexCsrfToken()
 {
     if (!isset($_SESSION['myex_csrf']) || !is_string($_SESSION['myex_csrf']) || strlen($_SESSION['myex_csrf']) < 32) {
@@ -170,7 +170,7 @@ function myexFormWrap($module_name, $htmlForm)
         "<input type='hidden' name='myex_csrf' value='$token' />".$htmlForm."</form>";
 }
 
-// Legend "<caller name> (<extension>)"; the caller name is user data
+// Leyenda "<nombre del llamante> (<extensión>)"; el nombre del llamante es un dato del usuario
 function myexLegend($extensionCID, $extension)
 {
     $cid = is_string($extensionCID) ? $extensionCID : '';
@@ -236,7 +236,7 @@ function saveNewMyExtension($smarty, $module_name, $local_templates_dir, $arrCon
     $oForm = new paloForm($smarty,createFieldForm());
     $message = "";
     if(!$oForm->validateForm($_POST)){
-        // Validation basic, not empty and VALIDATION_TYPE
+        // Validación básica, no vacío y VALIDATION_TYPE
         $smarty->assign("mb_title", _tr("Validation Error"));
         $arrErrores = $oForm->arrErroresValidacion;
         $strErrorMsg = "<b>"._tr('The following fields contain errors').":</b><br/>";

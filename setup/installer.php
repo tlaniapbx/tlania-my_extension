@@ -22,16 +22,16 @@
 */
 
 /*
- * issabel-my_extension module installer. The RPM %post runs it as the
- * asterisk user (setsid -w runuser -u asterisk -- /usr/bin/php installer.php),
- * never as root: acl.db belongs to asterisk. It runs no shell commands;
- * SQLite is accessed through PDO.
+ * Instalador del módulo issabel-my_extension. El %post del RPM lo ejecuta como
+ * usuario asterisk (setsid -w runuser -u asterisk -- /usr/bin/php installer.php),
+ * nunca como root: acl.db pertenece a asterisk. No ejecuta comandos de shell;
+ * SQLite se accede mediante PDO.
  *
- * It grants the "My Extension" settings page (resource myex_config) to every
- * group except administrator (id 1), custom groups included, once.
+ * Concede la página de configuración "My Extension" (recurso myex_config) a todos los
+ * grupos excepto administrator (id 1), incluidos los grupos personalizados, una sola vez.
  *
- * Usage: php installer.php [database directory, default /var/www/db]
- * Exit status: 0 on success (a missing acl.db is only a notice), 1 otherwise.
+ * Uso: php installer.php [directorio de la base de datos, por defecto /var/www/db]
+ * Estado de salida: 0 si tiene éxito (un acl.db ausente es solo un aviso), 1 en caso contrario.
  */
 
 if (function_exists('posix_geteuid') && posix_geteuid() === 0) {
