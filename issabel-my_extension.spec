@@ -3,8 +3,8 @@
 Summary: Issabel My Extension 
 Name: issabel-my_extension
 Version: 5.0.0
-Release: 4
-License: GPL
+Release: 5
+License: GPL-2.0-only
 Group:   Applications/System
 Source0: issabel-%{modname}-%{version}.tar.gz
 #Source0: %{modname}_%{version}-4.tgz
@@ -77,6 +77,9 @@ fi
 /usr/share/issabel/module_installer/%{name}-%{version}-%{release}
 
 %changelog
+* Sat Nov 21 2026 Evert Daniel Romero Garrido <taniapbx@gmail.com> - 5.0.0-5
+- License tag in SPDX form (GPL-2.0-only), matching the license texts and source headers (license text file added).
+
 * Thu Nov 19 2026 Evert Daniel Romero Garrido <taniapbx@gmail.com> - 5.0.0-4
 - DND and call forward: when the device state update fails, the astdb change
   is undone (an error was reported while the change stayed active).
