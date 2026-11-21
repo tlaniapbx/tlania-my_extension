@@ -3,7 +3,7 @@
 Summary: Tlania My Extension 
 Name: tlania-my_extension
 Version: 5.0.0
-Release: 5
+Release: 6
 License: GPL-2.0-only
 Group:   Applications/System
 Source0: tlania-%{modname}-%{version}.tar.gz
@@ -27,6 +27,9 @@ Recommends: php-soap
 
 Obsoletes: elastix-my_extension
 Provides: elastix-my_extension
+# D5: upgrade path from the package of the old name (same version line)
+Obsoletes: issabel-my_extension < %{version}-%{release}
+Provides: issabel-my_extension = %{version}-%{release}
 
 %description
 Tlania My Extension
@@ -77,6 +80,9 @@ fi
 /usr/share/tlania/module_installer/%{name}-%{version}-%{release}
 
 %changelog
+* Sat Nov 21 2026 Evert Daniel Romero Garrido <taniapbx@gmail.com> - 5.0.0-6
+- Renamed from issabel-my_extension; part of Tlania 1.0.
+
 * Sat Nov 21 2026 Evert Daniel Romero Garrido <taniapbx@gmail.com> - 5.0.0-5
 - License tag in SPDX form (GPL-2.0-only), matching the license texts and source headers (license text file added).
 

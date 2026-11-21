@@ -37,6 +37,13 @@ check "spec: php-soap is only recommended (SOAP endpoint)" grep -Eq '^Recommends
 refute "spec: no hard Requires on php-soap" grep -Eq '^Requires(\([a-z,]+\))?:[[:space:]]*php-soap' <<<"$BODY"
 refute "spec: no sqlite CLI dependency (installer uses PDO)" grep -Eq '^Requires(\([a-z,]+\))?:[[:space:]]*sqlite([[:space:]]|$)' <<<"$BODY"
 
+# D5: the renamed package replaces the package of the old name on upgrade
+check "spec: Release 6" grep -Eq '^Release:[[:space:]]*6$' <<<"$BODY"
+check "spec: Obsoletes issabel-my_extension < %{version}-%{release}" grep -Eqx 'Obsoletes:[[:space:]]*issabel-my_extension < %\{version\}-%\{release\}' <<<"$BODY"
+check "spec: Provides issabel-my_extension = %{version}-%{release}" grep -Eqx 'Provides:[[:space:]]*issabel-my_extension = %\{version\}-%\{release\}' <<<"$BODY"
+check "spec: changelog entry for 5.0.0-6" grep -Eq '^\* Sat Nov 21 2026 .* - 5\.0\.0-6$' "$SPEC"
+check "spec: changelog rename entry text" \
+    grep -Fqx -- "- Renamed from $(sed -n 's/^Obsoletes:[[:space:]]*\([^ ]*\) <.*/\1/p' <<<"$BODY"); part of Tlania 1.0." "$SPEC"
 # --- spec: scriptlets ---
 refute "spec: no /tmp/ paths" grep -q '/tmp/' <<<"$BODY"
 refute "spec: no /tmp/new_module" grep -q 'new_module' <<<"$BODY"
