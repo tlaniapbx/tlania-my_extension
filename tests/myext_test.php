@@ -37,7 +37,7 @@ set_error_handler(function ($errno, $errstr, $errfile, $errline) {
 $repo = getenv('MYEXT_REPO') ? rtrim(getenv('MYEXT_REPO'), '/') : dirname(__DIR__);
 $framework = getenv('MYEXT_FRAMEWORK')
     ? rtrim(getenv('MYEXT_FRAMEWORK'), '/')
-    : dirname(dirname(__DIR__)).'/framework/framework/html';
+    : dirname(dirname(__DIR__)).'/tlania-framework/framework/html';
 $module = "$repo/modules/myex_config";
 
 $failures = 0;
