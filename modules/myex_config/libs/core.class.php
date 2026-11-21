@@ -148,7 +148,7 @@ class core_MyExtension
         global $arrConf;
 
         if (is_null($this->_pACL)) {
-            $pDB_acl = $this->_getDB($arrConf['issabel_dsn']['acl']);
+            $pDB_acl = $this->_getDB($arrConf['tlania_dsn']['acl']);
             $this->_pACL = new paloACL($pDB_acl);
         }
         return $this->_pACL;

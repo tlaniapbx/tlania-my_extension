@@ -109,7 +109,7 @@ var lang={};
             </div>
          </div>
          <div class = "form-group" style='display:flex;'>
-            <label for = "template" class = "col-sm-3 control-label">{$ISSABEL_HOST_IP}</label>
+            <label for = "template" class = "col-sm-3 control-label">{$TLANIA_HOST_IP}</label>
             <div class = "col-sm-8">
             <select name=asteriskip data-container="body" id=asteriskip class='selectpickeradd' >
             {foreach $ALL_IP as $ip}

@@ -1,11 +1,11 @@
 <?php
 /*
  * Prueba de regresión del port del módulo my_extension (PHP 8.5, Asterisk 24,
- * paridad con issabelPBX, instalador del paquete EL10).
+ * paridad con tlaniaPBX, instalador del paquete EL10).
  *
  * Covered:
  *  - libs/paloSantoMyExtension.class.php: escrituras en astdb más los estados de dispositivo
- *    que establecen donotdisturb_set() / callforward_set_number() de issabelPBX
+ *    que establecen donotdisturb_set() / callforward_set_number() de tlaniaPBX
  *    (Custom:DND<ext>, Custom:DEVDND<dev>, Custom:CF<ext>, Custom:DEVCF<dev>),
  *    borrado de una clave ausente, fallo de conexión AMI.
  *  - libs/core.class.php + scenarios/SOAP_MyExtension.class.php: constructores
@@ -15,7 +15,7 @@
  *
  * AGI_AsteriskManager se reemplaza por una simulación que registra cada llamada, las funciones
  * de index.php se extraen con token_get_all(), y las bibliotecas del framework
- * provienen de la copia del framework junto a este repositorio, por lo que no se necesita instalación de Issabel,
+ * provienen de la copia del framework junto a este repositorio, por lo que no se necesita instalación de Tlania,
  * Asterisk ni de base de datos.
  *
  * Uso: php tests/myext_test.php
@@ -112,7 +112,7 @@ $ami_store = array();     // astdb: '/FAMILY/key' => valor
 $ami_globals = array();   // variables globales del dialplan legibles con Getvar
 $ami_log = array();       // every write: 'put F/k v', 'del F/k', 'setvar VAR=VALUE'
 
-// Sustituye a /var/lib/asterisk/agi-bin/phpagi-asmanager.php de issabelPBX
+// Sustituye a /var/lib/asterisk/agi-bin/phpagi-asmanager.php de tlaniaPBX
 class AGI_AsteriskManager
 {
     function connect($server = NULL, $username = NULL, $secret = NULL, $events = 'on')
@@ -247,7 +247,7 @@ mkdir($docroot);
 symlink("$framework/libs", "$docroot/libs");
 mkdir("$docroot/configs");
 file_put_contents("$docroot/configs/default.conf.php",
-    "<?php\nglobal \$arrConf;\n\$arrConf['issabel_dsn']['acl'] = 'sqlite3:///$aclDB';\n");
+    "<?php\nglobal \$arrConf;\n\$arrConf['tlania_dsn']['acl'] = 'sqlite3:///$aclDB';\n");
 mkdir("$docroot/modules");
 symlink($module, "$docroot/modules/myex_config");
 $_SERVER['DOCUMENT_ROOT'] = $docroot;
@@ -301,7 +301,7 @@ section('dnd', function () {
             'setvar DEVICE_STATE(Custom:DEVDND2100)=NOT_INUSE')),
         implode(', ', setvars()));
 
-    // issabelPBX establece DNDDEVSTATE solo cuando USEDEVSTATE está activo (sin hints de DND en caso contrario)
+    // tlaniaPBX establece DNDDEVSTATE solo cuando USEDEVSTATE está activo (sin hints de DND en caso contrario)
     ami_reset($devs, array());
     $ok = myext()->setConfig_DoNotDisturb('on', '100');
     check('dnd on without DNDDEVSTATE: astdb written, no device state', $ok === TRUE
@@ -382,7 +382,7 @@ section('cf', function () {
             $ok === FALSE && count($GLOBALS['ami_log']) == 0);
     }
 
-    // issabelPBX mantiene estados de dispositivo solo para CF, nunca para CFU/CFB
+    // tlaniaPBX mantiene estados de dispositivo solo para CF, nunca para CFU/CFB
     ami_reset($devs, array('CFDEVSTATE' => 'TRUE'));
     $u = myext()->setConfig_CallForwardOnUnavail('on', '5550001', '100');
     $b = myext()->setConfig_CallForwardOnBusy('on', '5550002', '100');
@@ -462,7 +462,7 @@ class FakeSoapServer
 section('soap', function () use ($module) {
     global $arrConf;
     require_once "$module/scenarios/SOAP_MyExtension.class.php";
-    $arrConf['issabel_dsn']['acl'] = 'sqlite3:///'.$GLOBALS['aclDB'];
+    $arrConf['tlania_dsn']['acl'] = 'sqlite3:///'.$GLOBALS['aclDB'];
 
     foreach (array('core_MyExtension', 'SOAP_MyExtension') as $cls) {
         $c = (new ReflectionClass($cls))->getConstructor();

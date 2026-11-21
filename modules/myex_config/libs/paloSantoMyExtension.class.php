@@ -23,7 +23,7 @@
   $Id: paloSantoMyExtension.class.php, Thu 20 May 2021 08:45:06 AM EDT, nicolas@issabel.com
 */
 
-// AGI_AsteriskManager proviene de issabelPBX (las pruebas cargan uno simulado)
+// AGI_AsteriskManager proviene de tlaniaPBX (las pruebas cargan uno simulado)
 if (!class_exists('AGI_AsteriskManager')) {
     require_once "/var/lib/asterisk/agi-bin/phpagi-asmanager.php";
 }
@@ -76,9 +76,9 @@ class paloSantoMyExtension {
 
     /*
      * Estados de dispositivo, tal como los actualizan donotdisturb_set() y
-     * callforward_set_number() de issabelPBX: Custom:<prefijo><extensión> y
+     * callforward_set_number() de tlaniaPBX: Custom:<prefijo><extensión> y
      * Custom:DEV<prefijo><dispositivo> para cada dispositivo en AMPUSER/<ext>/device,
-     * BUSY cuando la función está activa, NOT_INUSE cuando está desactivada. issabelPBX solo hace
+     * BUSY cuando la función está activa, NOT_INUSE cuando está desactivada. tlaniaPBX solo hace
      * esto con USEDEVSTATE, que es cuando su dialplan define la variable global
      * $flag (DNDDEVSTATE / CFDEVSTATE, "so AGI scripts can determine"); el
      * flag se lee a través de la misma conexión AMI.

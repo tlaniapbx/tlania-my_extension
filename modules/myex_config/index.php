@@ -21,7 +21,7 @@
   +----------------------------------------------------------------------+
   $Id: index.php, Fri 20 Oct 2023 10:28:03 AM EDT, nicolas@issabel.com
 */
-//incluir el framework de issabel
+//incluir el framework de tlania
 include_once "libs/paloSantoForm.class.php";
 
 function _moduleContent(&$smarty, $module_name)
@@ -48,7 +48,7 @@ function _moduleContent(&$smarty, $module_name)
 
     // La extensión siempre proviene de la entrada ACL del usuario de la sesión
     global $pACL;
-    $user = isset($_SESSION['issabel_user'])?$_SESSION['issabel_user']:"";
+    $user = isset($_SESSION['tlania_user'])?$_SESSION['tlania_user']:"";
     $extension = $pACL->getUserExtension($user);
     $isAdministrator = $pACL->isUserAdministratorGroup($user);
     if($extension=="" || is_null($extension)){
@@ -61,15 +61,15 @@ function _moduleContent(&$smarty, $module_name)
     }
 
     $myQR = NULL;
-    if(file_exists("modules/qr_batch/libs/IssabelQRConfig.class.php")) {
-        require_once("modules/qr_batch/libs/IssabelQRConfig.class.php");
-        $myQR = new IssabelQRConfig();
+    if(file_exists("modules/qr_batch/libs/TlaniaQRConfig.class.php")) {
+        require_once("modules/qr_batch/libs/TlaniaQRConfig.class.php");
+        $myQR = new TlaniaQRConfig();
         $allips = $myQR->getIPs();
         $templates = $myQR->getAvailableTemplates();
         $arrLangEscaped = array_map('escapeQuote', $arrLang);
 
         $smarty->assign(array(
-             'ISSABEL_HOST_IP'   => _tr("Issabel Host/IP Address"),
+             'TLANIA_HOST_IP'   => _tr("Tlania Host/IP Address"),
              'QRCODE'            => _tr("QR Code"),
              'ALL_IP'            => $allips,
              'TEMPLATES'         => $templates,
@@ -128,7 +128,7 @@ function qrcodeMyExtension($myQR, $pDBAsterisk, $pMyExtension, $extension, $temp
     $template   = str_replace("<", "", is_string($template) ? $template : '');
     $asteriskip = str_replace("<", "", is_string($asteriskip) ? $asteriskip : '');
     if ($template === '' || $asteriskip === '') {
-        return _tr("Select a phone brand and an Issabel host to display the QR code");
+        return _tr("Select a phone brand and a Tlania host to display the QR code");
     }
     $xmltemplate = $myQR->getTemplate($template);
     if (!is_string($xmltemplate) || $xmltemplate === '') {

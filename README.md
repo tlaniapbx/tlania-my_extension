@@ -21,18 +21,18 @@ Modernización (rama `modernization`)
 ----
 
 Este fork porta el módulo a **AlmaLinux 10 + PHP 8.5 (Remi) + MariaDB 11.8 + Asterisk 24**,
-junto con los forks `framework`, `firstboot`, `config_helpers`, `issabelPBX`, `pbx` y `system`.
+junto con los forks `framework`, `firstboot`, `config_helpers`, `tlaniaPBX`, `pbx` y `system`.
 
 - **Empaquetado:** sin `yum` ni copias en `/tmp` como root. El `%post` registra el menú y corre
   `setup/installer.php` como el usuario `asterisk`, que da acceso al módulo a todos los grupos
   que no son administradores. El RPM solo es dueño de los archivos del módulo. Requiere
-  `issabel-framework >= 5.0.0-6`.
+  `tlania-framework >= 5.0.0-6`.
 - **PHP 8.5:** la API SOAP vuelve a cargar (constructores y métodos incompatibles con PHP 8
   corregidos); sin errores fatales si falta `qr_batch`, si falla la conexión a AMI o si faltan
   parámetros.
-- **Asterisk 24 e issabelPBX:** No Molestar y el desvío actualizan también los estados de
+- **Asterisk 24 e tlaniaPBX:** No Molestar y el desvío actualizan también los estados de
   dispositivo (`Custom:DND`, `Custom:DEVDND`, `Custom:CF`, `Custom:DEVCF`), igual que
-  issabelPBX, para que las luces BLF de los teléfonos queden bien.
+  tlaniaPBX, para que las luces BLF de los teléfonos queden bien.
 - **Seguridad:** la extensión siempre sale de la sesión (no se puede cambiar otra), el guardado
   lleva un token CSRF, los números se validan estrictamente antes de llegar a AMI y el nombre
   del llamante se muestra escapado.
@@ -62,7 +62,7 @@ GPLv2 or Later
 
 ### jQuery 3 (noviembre 2026)
 
-Requiere `issabel-framework >= 5.0.0-11` (jQuery 3.7.1, jQuery UI 1.14.2). bootstrap-select actualizado a 1.13.18 para jQuery 3 y Bootstrap 3.4.
+Requiere `tlania-framework >= 5.0.0-11` (jQuery 3.7.1, jQuery UI 1.14.2). bootstrap-select actualizado a 1.13.18 para jQuery 3 y Bootstrap 3.4.
 - No molestar y desvío: si falla la actualización del estado del dispositivo (luz BLF), se deshace el cambio; antes se informaba error aunque el cambio quedaba activo.
 
 Créditos y licencia

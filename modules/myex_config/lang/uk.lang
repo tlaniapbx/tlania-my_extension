@@ -70,7 +70,7 @@ $arrLangModule=array(
 	"Recording" => "Запис",
 	"QR Code" => "QR Код",
 	"Phone Brand" => "Марка Телефону",
-	"Issabel Host/IP Address" => "Issabel Хост/IP Адреса",
+	"Tlania Host/IP Address" => "Tlania Хост/IP Адреса",
 	"Display QR Code" => "Відобразити QR Код",
 	"Add Hostname" => "Додати Хост",
 );

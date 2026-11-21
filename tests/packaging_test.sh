@@ -1,11 +1,11 @@
 #!/bin/bash
-# Comprobaciones estáticas de empaquetado de issabel-my_extension en EL10 (AlmaLinux 10, dnf,
+# Comprobaciones estáticas de empaquetado de tlania-my_extension en EL10 (AlmaLinux 10, dnf,
 # PHP 8.5, Asterisk 24).
 # Uso: bash tests/packaging_test.sh   (desde cualquier lugar; termina con 1 ante cualquier FAIL)
 set -u
 
 REPO=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
-SPEC=$REPO/issabel-my_extension.spec
+SPEC=$REPO/tlania-my_extension.spec
 INSTALLER=$REPO/setup/installer.php
 MODULE=$REPO/modules/myex_config
 JS=$MODULE/themes/default/js/javascript.js
@@ -29,8 +29,8 @@ FILES=$(sed -n '/^%files/,/^%changelog/p' "$SPEC")
 refute "spec: no yum dependency" grep -Eq '^Requires(\([a-z,]+\))?:.*\byum\b' <<<"$BODY"
 refute "spec: no file requires on /bin or /sbin paths" \
     grep -Eq '^(Requires|Requires\([a-z,]+\)):[[:space:]]*/(s?bin)/' <<<"$BODY"
-check "spec: requires issabel-framework" grep -Eq '^Requires:[[:space:]]*issabel-framework[[:space:]]*>=' <<<"$BODY"
-check "spec: requires issabelPBX (AGI_AsteriskManager)" grep -Eq '^Requires:[[:space:]]*issabelPBX' <<<"$BODY"
+check "spec: requires tlania-framework" grep -Eq '^Requires:[[:space:]]*tlania-framework[[:space:]]*>=' <<<"$BODY"
+check "spec: requires tlaniaPBX (AGI_AsteriskManager)" grep -Eq '^Requires:[[:space:]]*tlaniaPBX' <<<"$BODY"
 check "spec: %post requires php-cli" grep -Eq '^Requires\(post\):[[:space:]]*php-cli' <<<"$BODY"
 check "spec: %post requires util-linux (runuser, setsid)" grep -Eq '^Requires\(post\):[[:space:]]*util-linux' <<<"$BODY"
 check "spec: php-soap is only recommended (SOAP endpoint)" grep -Eq '^Recommends:[[:space:]]*php-soap' <<<"$BODY"
@@ -44,11 +44,11 @@ refute "spec: no backtick command substitution in scriptlets" grep -q '`' <<<"$S
 refute "spec: no \$( ) command substitution in scriptlets" grep -q '\$(' <<<"$SCRIPTS"
 refute "spec: no sqlite3 CLI in scriptlets" grep -Eq '^[^#]*sqlite3' <<<"$SCRIPTS"
 refute "spec: no chown in scriptlets" grep -Eq '(^|[[:space:]])chown[[:space:]]' <<<"$SCRIPTS"
-check "spec: %post runs issabel-menumerge on menu.xml" grep -Eq 'issabel-menumerge "\$pathModule/menu.xml"' <<<"$SCRIPTS"
-check "spec: %post removes the old myextension menu id" grep -Eq '^issabel-menuremove "myextension"' <<<"$SCRIPTS"
+check "spec: %post runs tlania-menumerge on menu.xml" grep -Eq 'tlania-menumerge "\$pathModule/menu.xml"' <<<"$SCRIPTS"
+check "spec: %post removes the old myextension menu id" grep -Eq '^tlania-menuremove "myextension"' <<<"$SCRIPTS"
 check "spec: installer.php runs as asterisk without a shell" \
     grep -Eq 'setsid -w runuser -u asterisk -- /usr/bin/php "\$pathModule/setup/installer\.php"' <<<"$SCRIPTS"
-check "spec: %preun removes the module menu only on erase" grep -Eq 'issabel-menuremove "%\{modname\}"' <<<"$SCRIPTS"
+check "spec: %preun removes the module menu only on erase" grep -Eq 'tlania-menuremove "%\{modname\}"' <<<"$SCRIPTS"
 refute "spec: no unescaped rpm query tags in scriptlets" grep -Eq '%\{(VERSION|RELEASE|NAME)\}' <<<"$SCRIPTS"
 
 # --- spec: %files ---
@@ -57,8 +57,8 @@ refute "%files: does not claim /var/www/html/modules/*" grep -Eq '^/var/www/html
 check "%files: owns only the myex_config module" grep -Eq '^/var/www/html/modules/myex_config$' <<<"$FILES"
 check "%files: root-owned by default" grep -Eq '^%defattr\(-, *root, *root' <<<"$FILES"
 check "%files: owns its module_installer directory only" \
-    grep -Eq '^/usr/share/issabel/module_installer/%\{name\}-%\{version\}-%\{release\}$' <<<"$FILES"
-refute "%files: no module_installer/* glob" grep -Eq '^/usr/share/issabel/module_installer/\*' <<<"$FILES"
+    grep -Eq '^/usr/share/tlania/module_installer/%\{name\}-%\{version\}-%\{release\}$' <<<"$FILES"
+refute "%files: no module_installer/* glob" grep -Eq '^/usr/share/tlania/module_installer/\*' <<<"$FILES"
 check "%install: moves only modules/myex_config" grep -Eq '^mv modules/myex_config ' <<<"$BODY"
 
 # --- menu.xml ---

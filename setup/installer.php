@@ -22,7 +22,7 @@
 */
 
 /*
- * Instalador del módulo issabel-my_extension. El %post del RPM lo ejecuta como
+ * Instalador del módulo tlania-my_extension. El %post del RPM lo ejecuta como
  * usuario asterisk (setsid -w runuser -u asterisk -- /usr/bin/php installer.php),
  * nunca como root: acl.db pertenece a asterisk. No ejecuta comandos de shell;
  * SQLite se accede mediante PDO.

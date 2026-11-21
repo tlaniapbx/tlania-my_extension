@@ -1,25 +1,25 @@
 %define modname my_extension
 
-Summary: Issabel My Extension 
-Name: issabel-my_extension
+Summary: Tlania My Extension 
+Name: tlania-my_extension
 Version: 5.0.0
 Release: 5
 License: GPL-2.0-only
 Group:   Applications/System
-Source0: issabel-%{modname}-%{version}.tar.gz
+Source0: tlania-%{modname}-%{version}.tar.gz
 #Source0: %{modname}_%{version}-4.tgz
 BuildArch: noarch
-# %%post: issabel-menumerge, issabel-menuremove; setup/installer.php se ejecuta como
+# %%post: tlania-menumerge, tlania-menuremove; setup/installer.php se ejecuta como
 # asterisk mediante runuser/setsid (util-linux) con php-cli + PDO SQLite
-Requires(post): issabel-framework >= 5.0.0-11
+Requires(post): tlania-framework >= 5.0.0-11
 Requires(post): util-linux
 Requires(post): php-cli
 Requires(post): php-pdo
-Requires(preun): issabel-framework >= 5.0.0-11
+Requires(preun): tlania-framework >= 5.0.0-11
 # generarDSNSistema() aplica rawurlencode a las credenciales del DSN, paloACL, SOAPhandler
-Requires: issabel-framework >= 5.0.0-11
+Requires: tlania-framework >= 5.0.0-11
 # AGI_AsteriskManager: /var/lib/asterisk/agi-bin/phpagi-asmanager.php
-Requires: issabelPBX >= 2.12.0
+Requires: tlaniaPBX >= 2.12.0
 Requires: php-cli
 Requires: php-pdo
 # Solo el endpoint SOAP (scenarios/soap.php) lo necesita
@@ -29,7 +29,7 @@ Obsoletes: elastix-my_extension
 Provides: elastix-my_extension
 
 %description
-Issabel My Extension
+Tlania My Extension
 
 %prep
 %setup -n %{name}-%{version}
@@ -42,19 +42,19 @@ mkdir -p    %{buildroot}/var/www/html/modules/
 mv modules/myex_config %{buildroot}/var/www/html/modules/
 
 # Datos que necesita el scriptlet %%post (menu.xml, setup/installer.php)
-mkdir -p    %{buildroot}/usr/share/issabel/module_installer/%{name}-%{version}-%{release}/
-mv setup/   %{buildroot}/usr/share/issabel/module_installer/%{name}-%{version}-%{release}/
-mv menu.xml %{buildroot}/usr/share/issabel/module_installer/%{name}-%{version}-%{release}/
+mkdir -p    %{buildroot}/usr/share/tlania/module_installer/%{name}-%{version}-%{release}/
+mv setup/   %{buildroot}/usr/share/tlania/module_installer/%{name}-%{version}-%{release}/
+mv menu.xml %{buildroot}/usr/share/tlania/module_installer/%{name}-%{version}-%{release}/
 
 %post
-pathModule="/usr/share/issabel/module_installer/%{name}-%{version}-%{release}"
+pathModule="/usr/share/tlania/module_installer/%{name}-%{version}-%{release}"
 
-# Agregar el módulo a los menús de Issabel.
-issabel-menumerge "$pathModule/menu.xml"
+# Agregar el módulo a los menús de Tlania.
+tlania-menumerge "$pathModule/menu.xml"
 
 # Las builds antiguas registraban el módulo con el id de menú "myextension";
 # eliminar un id que no existe no hace nada.
-issabel-menuremove "myextension"
+tlania-menuremove "myextension"
 
 # Otorgar la página de configuración a todo grupo no administrador (acl.db pertenece
 # a asterisk, por lo que se ejecuta como asterisk, sin shell, en su propia sesión).
@@ -68,13 +68,13 @@ rm -rf %{buildroot}
 %preun
 if [ $1 -eq 0 ] ; then # Validation for desinstall this rpm
   echo "Delete My Extension menus"
-  issabel-menuremove "%{modname}"
+  tlania-menuremove "%{modname}"
 fi
 
 %files
 %defattr(-, root, root, -)
 /var/www/html/modules/myex_config
-/usr/share/issabel/module_installer/%{name}-%{version}-%{release}
+/usr/share/tlania/module_installer/%{name}-%{version}-%{release}
 
 %changelog
 * Sat Nov 21 2026 Evert Daniel Romero Garrido <taniapbx@gmail.com> - 5.0.0-5
