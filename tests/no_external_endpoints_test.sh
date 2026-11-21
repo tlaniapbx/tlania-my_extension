@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Gate (Tlania D12, T3.0): no shipped file may point at the Tlania servers
+# Gate (Tlania D12, T3.0): no shipped file may point at the old upstream servers
 # (issabel.org, issabel.com, issabel.guru) nor at third-party endpoints the code used
 # to call (ipwhois.app) or advertise (patreon.com). A Tlania server must not phone home.
 # The same file lives in every Tlania component repository.
@@ -17,7 +17,8 @@ root=${1:-$(cd "$(dirname "$0")/.." && pwd)}
 cd "$root" || { echo "FAIL: cannot enter $root"; exit 2; }
 self=tests/no_external_endpoints_test.sh
 pat='issabel\.(org|com|guru)|ipwhois\.app|patreon\.com'
-awkpat='tlania[.](org|com|guru)|ipwhois[.]app|patreon[.]com'
+# the same pattern for awk (ERE without backslash escapes)
+awkpat=${pat//\\./[.]}
 
 list_files() {
     if git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
