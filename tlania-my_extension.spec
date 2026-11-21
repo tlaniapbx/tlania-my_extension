@@ -81,7 +81,7 @@ fi
 
 %changelog
 * Sat Nov 21 2026 Evert Daniel Romero Garrido <taniapbx@gmail.com> - 5.0.0-6
-- Renamed from issabel-my_extension; part of Tlania 1.0.
+- Renamed from issabel-my_extension; part of Tlania 0.1.0 alpha.
 
 * Sat Nov 21 2026 Evert Daniel Romero Garrido <taniapbx@gmail.com> - 5.0.0-5
 - License tag in SPDX form (GPL-2.0-only), matching the license texts and source headers (license text file added).
