@@ -1,97 +1,93 @@
 #!/bin/bash
-# Comprobaciones estáticas de empaquetado de tlania-my_extension en EL10 (AlmaLinux 10, dnf,
-# PHP 8.5, Asterisk 24).
-# Uso: bash tests/packaging_test.sh   (desde cualquier lugar; termina con 1 ante cualquier FAIL)
+# shellcheck disable=SC2016,SC2317,SC2034  # check() evaluates its condition text later, in eval (variables are read there)
+# Built .deb of tlania-my-extension (R2-R5, R9; T15.4c) plus static checks of the module
+# sources and setup/installer.php. Package checks read the package itself with dpkg-deb (no
+# spec parsing). Packages: $TLANIA_DEB_DIR (exported by .github/ci/deb13.sh). Fails, never
+# skips, when it is unset.
+# Usage: TLANIA_DEB_DIR=<dir with the .deb> bash tests/packaging_test.sh
 set -u
-
-REPO=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
-SPEC=$REPO/tlania-my_extension.spec
-INSTALLER=$REPO/setup/installer.php
-MODULE=$REPO/modules/myex_config
+top=$(cd "$(dirname "$0")/.." && pwd)
+INSTALLER=$top/setup/installer.php
+MODULE=$top/modules/myex_config
 JS=$MODULE/themes/default/js/javascript.js
+pass=0; fail=0
+ok()  { pass=$((pass + 1)); echo "PASS: $*"; }
+bad() { fail=$((fail + 1)); echo "FAIL: $*"; }
+check() { if eval "$2" >/dev/null 2>&1; then ok "$1"; else bad "$1"; fi; }
+finish() { echo "tests: pass=$pass fail=$fail"; [ "$fail" -eq 0 ]; exit $?; }
+shell_calls() { grep -Eq '(^|[^a-zA-Z_>:])(exec|system|passthru|shell_exec|popen|proc_open)[[:space:]]*\(|`' "$1"; }
 
-fails=0
-pass() { echo "PASS: $*"; }
-fail() { echo "FAIL: $*"; fails=$((fails + 1)); }
-# check "description" command...: PASS cuando el comando tiene éxito
-check() { local d=$1; shift; if "$@" >/dev/null 2>&1; then pass "$d"; else fail "$d"; fi; }
-# refute "description" command...: PASS cuando el comando falla (patrón ausente)
-refute() { local d=$1; shift; if "$@" >/dev/null 2>&1; then fail "$d"; else pass "$d"; fi; }
+# --- menu.xml, installer.php and module sources (independent of the package) -------------------
+check "menu.xml: well-formed" 'php -r "exit(simplexml_load_file(\$argv[1]) === false ? 1 : 0);" "$top/menu.xml"'
+check "menu.xml: declares myex_config under my_extension" 'grep -Eq "menuid=\"myex_config\"[^>]*parent=\"my_extension\"" "$top/menu.xml"'
+check "installer: no shell execution functions" '! shell_calls "$INSTALLER"'
+check "installer: no /tmp paths" '! grep -q /tmp "$INSTALLER"'
+check "installer: refuses to run as root" 'grep -q "posix_geteuid() === 0" "$INSTALLER"'
+check "installer: uses PDO" 'grep -q "new PDO(" "$INSTALLER"'
+check "module: no PHP4-style constructors in the SOAP classes" \
+    '! grep -Eq "function[[:space:]]+(core_MyExtension|SOAP_MyExtension)[[:space:]]*\(" "$MODULE/libs/core.class.php" "$MODULE/scenarios/SOAP_MyExtension.class.php"'
+check "module: no global \$pDB in index.php" '! grep -Eq "global[[:space:]]+\\\$pDB\b" "$MODULE/index.php"'
+check "js: QR request parameters are URL-encoded" 'grep -q "encodeURIComponent(template)" "$JS"'
+check "js: asteriskip is URL-encoded" 'grep -q "encodeURIComponent(asteriskip)" "$JS"'
+check "js: no hand-made HTML escaping in the QR URL" '! grep -q "replace(\"<\",\"&lt;\")" "$JS"'
+while IFS= read -r f; do
+    check "php -l ${f#"$top"/}" 'php -l "$f"'
+done < <(find "$top/modules" "$top/setup" "$top/tests" -name '*.php' -o -name '*.lang' | sort)
 
-# Spec sin %changelog (el historial puede mencionar cosas eliminadas).
-BODY=$(sed '/^%changelog/,$d' "$SPEC")
-# Solo scriptlets (%post, %preun, ...), hasta %files.
-SCRIPTS=$(sed -n '/^%\(pre\|post\|preun\|postun\)\b/,/^%files/p' "$SPEC")
-# Solo la sección %files.
-FILES=$(sed -n '/^%files/,/^%changelog/p' "$SPEC")
+# --- the built package -------------------------------------------------------------------------
+P=tlania-my-extension
+[ -n "${TLANIA_DEB_DIR:-}" ] || { bad "TLANIA_DEB_DIR names the directory of the built packages"; finish; }
+ver=$(dpkg-parsechangelog -l "$top/debian/changelog" -S Version 2>/dev/null)
+deb=$TLANIA_DEB_DIR/${P}_${ver}_all.deb
+[ -f "$deb" ] || { bad "built package $(basename "$deb") in $TLANIA_DEB_DIR"; finish; }
+T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
+dpkg-deb -c "$deb" | awk '{ print $1, $2, $6 }' | sed 's| \./| /|' > "$T/list"
+dpkg-deb -e "$deb" "$T/ctl"
+has()   { awk '{ print $3 }' "$T/list" | grep -qx "$1"; }
+field() { dpkg-deb -f "$deb" "$1"; }
+inst=/usr/share/tlania/module_installer/$P
 
-# --- spec: dependencias ---
-refute "spec: no yum dependency" grep -Eq '^Requires(\([a-z,]+\))?:.*\byum\b' <<<"$BODY"
-refute "spec: no file requires on /bin or /sbin paths" \
-    grep -Eq '^(Requires|Requires\([a-z,]+\)):[[:space:]]*/(s?bin)/' <<<"$BODY"
-check "spec: requires tlania-framework" grep -Eq '^Requires:[[:space:]]*tlania-framework[[:space:]]*>=' <<<"$BODY"
-check "spec: requires tlaniaPBX (AGI_AsteriskManager)" grep -Eq '^Requires:[[:space:]]*tlaniaPBX' <<<"$BODY"
-check "spec: %post requires php-cli" grep -Eq '^Requires\(post\):[[:space:]]*php-cli' <<<"$BODY"
-check "spec: %post requires util-linux (runuser, setsid)" grep -Eq '^Requires\(post\):[[:space:]]*util-linux' <<<"$BODY"
-check "spec: php-soap is only recommended (SOAP endpoint)" grep -Eq '^Recommends:[[:space:]]*php-soap' <<<"$BODY"
-refute "spec: no hard Requires on php-soap" grep -Eq '^Requires(\([a-z,]+\))?:[[:space:]]*php-soap' <<<"$BODY"
-refute "spec: no sqlite CLI dependency (installer uses PDO)" grep -Eq '^Requires(\([a-z,]+\))?:[[:space:]]*sqlite([[:space:]]|$)' <<<"$BODY"
-
-# D5: the renamed package replaces the package of the old name on upgrade
-check "spec: Release 6" grep -Eq '^Release:[[:space:]]*6$' <<<"$BODY"
-check "spec: Obsoletes issabel-my_extension < %{version}-%{release}" grep -Eqx 'Obsoletes:[[:space:]]*issabel-my_extension < %\{version\}-%\{release\}' <<<"$BODY"
-check "spec: Provides issabel-my_extension = %{version}-%{release}" grep -Eqx 'Provides:[[:space:]]*issabel-my_extension = %\{version\}-%\{release\}' <<<"$BODY"
-check "spec: changelog entry for 5.0.0-6" grep -Eq '^\* Sat Nov 21 2026 .* - 5\.0\.0-6$' "$SPEC"
-check "spec: changelog rename entry text" \
-    grep -Fqx -- "- Renamed from $(sed -n 's/^Obsoletes:[[:space:]]*\([^ ]*\) <.*/\1/p' <<<"$BODY"); part of Tlania 0.1.0 alpha." "$SPEC"
-# --- spec: scriptlets ---
-refute "spec: no /tmp/ paths" grep -q '/tmp/' <<<"$BODY"
-refute "spec: no /tmp/new_module" grep -q 'new_module' <<<"$BODY"
-refute "spec: no backtick command substitution in scriptlets" grep -q '`' <<<"$SCRIPTS"
-refute "spec: no \$( ) command substitution in scriptlets" grep -q '\$(' <<<"$SCRIPTS"
-refute "spec: no sqlite3 CLI in scriptlets" grep -Eq '^[^#]*sqlite3' <<<"$SCRIPTS"
-refute "spec: no chown in scriptlets" grep -Eq '(^|[[:space:]])chown[[:space:]]' <<<"$SCRIPTS"
-check "spec: %post runs tlania-menumerge on menu.xml" grep -Eq 'tlania-menumerge "\$pathModule/menu.xml"' <<<"$SCRIPTS"
-check "spec: %post removes the old myextension menu id" grep -Eq '^tlania-menuremove "myextension"' <<<"$SCRIPTS"
-check "spec: installer.php runs as asterisk without a shell" \
-    grep -Eq 'setsid -w runuser -u asterisk -- /usr/bin/php "\$pathModule/setup/installer\.php"' <<<"$SCRIPTS"
-check "spec: %preun removes the module menu only on erase" grep -Eq 'tlania-menuremove "%\{modname\}"' <<<"$SCRIPTS"
-refute "spec: no unescaped rpm query tags in scriptlets" grep -Eq '%\{(VERSION|RELEASE|NAME)\}' <<<"$SCRIPTS"
-
-# --- spec: %files ---
-refute "%files: does not claim /var/www/html/*" grep -Eq '^(%\{_localstatedir\}|/var)/www/html/\*' <<<"$FILES"
-refute "%files: does not claim /var/www/html/modules/*" grep -Eq '^/var/www/html/modules/\*' <<<"$FILES"
-check "%files: owns only the myex_config module" grep -Eq '^/var/www/html/modules/myex_config$' <<<"$FILES"
-check "%files: root-owned by default" grep -Eq '^%defattr\(-, *root, *root' <<<"$FILES"
-check "%files: owns its module_installer directory only" \
-    grep -Eq '^/usr/share/tlania/module_installer/%\{name\}-%\{version\}-%\{release\}$' <<<"$FILES"
-refute "%files: no module_installer/* glob" grep -Eq '^/usr/share/tlania/module_installer/\*' <<<"$FILES"
-check "%install: moves only modules/myex_config" grep -Eq '^mv modules/myex_config ' <<<"$BODY"
-
-# --- menu.xml ---
-check "menu.xml: well-formed" php -r 'exit(simplexml_load_file($argv[1]) === false ? 1 : 0);' "$REPO/menu.xml"
-check "menu.xml: declares myex_config under my_extension" \
-    grep -Eq 'menuid="myex_config"[^>]*parent="my_extension"' "$REPO/menu.xml"
-
-# --- installer.php ---
-check "installer: php -l" php -l "$INSTALLER"
-refute "installer: no shell execution functions" \
-    grep -Eq '(^|[^a-zA-Z_>:])(exec|system|passthru|shell_exec|popen|proc_open)[[:space:]]*\(|`' "$INSTALLER"
-refute "installer: no /tmp paths" grep -q '/tmp' "$INSTALLER"
-check "installer: refuses to run as root" grep -q 'posix_geteuid() === 0' "$INSTALLER"
-check "installer: uses PDO" grep -q 'new PDO(' "$INSTALLER"
-
-# --- módulos fuente ---
-refute "module: no PHP4-style constructors in the SOAP classes" \
-    grep -Eq 'function[[:space:]]+(core_MyExtension|SOAP_MyExtension)[[:space:]]*\(' \
-    "$MODULE/libs/core.class.php" "$MODULE/scenarios/SOAP_MyExtension.class.php"
-refute "module: no global \$pDB in index.php" grep -Eq 'global[[:space:]]+\$pDB\b' "$MODULE/index.php"
-check "js: QR request parameters are URL-encoded" grep -q "encodeURIComponent(template)" "$JS"
-check "js: asteriskip is URL-encoded" grep -q "encodeURIComponent(asteriskip)" "$JS"
-refute "js: no hand-made HTML escaping in the QR URL" grep -q 'replace("<","&lt;")' "$JS"
-for f in $(find "$REPO/modules" "$REPO/setup" -name '*.php' -o -name '*.lang'); do
-    check "php -l ${f#"$REPO"/}" php -l "$f"
+# control fields (D24, R2, R3)
+check "version continues the RPM line (5.0.0-6 -> 5.0.0.7 or later)" 'dpkg --compare-versions "$ver" ge 5.0.0.7'
+check "changelog distribution trixie" '[ "$(dpkg-parsechangelog -l "$top/debian/changelog" -S Distribution)" = trixie ]'
+check "source format 3.0 (native)" '[ "$(cat "$top/debian/source/format")" = "3.0 (native)" ]'
+check "source name without underscore" '[ "$(dpkg-parsechangelog -l "$top/debian/changelog" -S Source)" = "$P" ]'
+check "Architecture: all" '[ "$(field Architecture)" = all ]'
+check "Section: web" '[ "$(field Section)" = web ]'
+dep=$(field Depends)
+for p in tlania-framework tlania-config-helpers tlaniapbx php-cli php8.4-cli php8.4-sqlite3; do
+    check "Depends names $p" 'tr "," "\n" <<< "$dep" | grep -qE "^ *$p( |\$)"'
 done
+check "Depends: tlania-framework (>= 5.0.0.31) (corrected module trigger)" 'grep -q "tlania-framework (>= 5.0.0.31)" <<< "$dep"'
+check "Depends: tlaniapbx (>= 2.12.0.27) (AGI_AsteriskManager)" 'grep -q "tlaniapbx (>= 2.12.0.27)" <<< "$dep"'
+check "php8.4-soap only recommended (SOAP endpoint)" 'tr "," "\n" <<< "$(field Recommends)" | grep -qE "^ *php8.4-soap\$" && ! grep -q soap <<< "$dep"'
 
-if [ "$fails" -eq 0 ]; then echo "ALL PASS"; else echo "$fails FAILED"; fi
-[ "$fails" -eq 0 ]
+# contents (R7, R9, D25)
+check "installer directory without version: menu.xml, module.conf, setup/installer.php" \
+    'has "$inst/menu.xml" && has "$inst/module.conf" && has "$inst/setup/installer.php"'
+check "module files under /var/www/html/modules/myex_config" 'has /var/www/html/modules/myex_config/index.php'
+check "package owns nothing else under /var/www/html" '! awk "{print \$3}" "$T/list" | grep -E "^/var/www/html/" | grep -vqE "^/var/www/html/(modules/?|modules/myex_config(/.*)?)?\$"'
+modconf=$(dpkg-deb --fsys-tarfile "$deb" | tar -xO ".$inst/module.conf")
+check "module.conf: menu_remove=my_extension" 'grep -qx "menu_remove=my_extension" <<< "$modconf"'
+check "module.conf: menu_obsolete=myextension (id of old builds)" 'grep -qx "menu_obsolete=myextension" <<< "$modconf"'
+check "module.conf: installer=always" 'grep -qx "installer=always" <<< "$modconf"'
+check "module.conf: no database" 'grep -qx "db=" <<< "$modconf"'
+check "R9: nothing under /usr/local, /tftpboot or /etc/init.d" '! awk "{print \$3}" "$T/list" | grep -qE "^/(usr/local|tftpboot|etc/init\.d)(/|$)"'
+check "R7: every file root:root in the archive" '! awk "\$2 != \"root/root\"" "$T/list" | grep -q .'
+check "no world-writable file" '! awk "\$1 ~ /^-.......w/" "$T/list" | grep -q .'
+check "no executable file (PHP run by php-fpm or php, data files)" '! awk "\$1 ~ /^-..x/" "$T/list" | grep -q .'
+check "no conffiles" '[ ! -s "$T/ctl/conffiles" ]'
+check "no triggers file (a module never declares interest, R5)" '[ ! -e "$T/ctl/triggers" ]'
+
+# maintainer scripts (R4, R5): only the postrm purge request
+check "no postinst/prerm of its own (debhelper adds none either)" '[ ! -e "$T/ctl/postinst" ] && [ ! -e "$T/ctl/prerm" ]'
+for s in preinst postinst prerm postrm; do
+    [ -f "$T/ctl/$s" ] || continue
+    check "$s: shellcheck -s sh clean" 'shellcheck -s sh "$T/ctl/$s"'
+    check "$s: set -e" 'grep -qx "set -e" "$T/ctl/$s"'
+    check "$s: never runs the menu/DB tools (R5)" '! grep -qE "tlania-(menumerge|menuremove|dbprocess)|installer\.php" "$T/ctl/$s"'
+done
+check "postrm purge files the purge request and activates the trigger" \
+    'grep -q "$P.purge" "$T/ctl/postrm" && grep -q "dpkg-trigger --no-await /usr/share/tlania/module_installer" "$T/ctl/postrm"'
+check "postrm handles every case of \$1 (R4)" 'grep -qE "remove\|upgrade\|failed-upgrade\|abort-install\|abort-upgrade\|disappear\)" "$T/ctl/postrm"'
+finish

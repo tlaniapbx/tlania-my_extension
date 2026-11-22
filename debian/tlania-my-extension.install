@@ -1,0 +1,4 @@
+modules/myex_config var/www/html/modules
+menu.xml usr/share/tlania/module_installer/tlania-my-extension
+module.conf usr/share/tlania/module_installer/tlania-my-extension
+setup/installer.php usr/share/tlania/module_installer/tlania-my-extension/setup

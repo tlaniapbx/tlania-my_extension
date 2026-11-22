@@ -23,10 +23,14 @@ Modernización (rama `modernization`)
 Este fork porta el módulo a **AlmaLinux 10 + PHP 8.5 (Remi) + MariaDB 11.8 + Asterisk 24**,
 junto con los forks `framework`, `firstboot`, `config_helpers`, `tlaniaPBX`, `pbx` y `system`.
 
-- **Empaquetado:** sin `yum` ni copias en `/tmp` como root. El `%post` registra el menú y corre
-  `setup/installer.php` como el usuario `asterisk`, que da acceso al módulo a todos los grupos
-  que no son administradores. El RPM solo es dueño de los archivos del módulo. Requiere
-  `tlania-framework >= 5.0.0-6`.
+- **Empaquetado:** paquete Debian `tlania-my-extension` (rama `debian13`, `debian/`; Debian no
+  admite guion bajo en el nombre del paquete, el repositorio conserva el suyo). Instala
+  `/var/www/html/modules/myex_config` y `/usr/share/tlania/module_installer/tlania-my-extension/`
+  (`menu.xml`, `module.conf`, `setup/installer.php`). El paquete no ejecuta nada por su cuenta: el
+  activador de `tlania-framework` lee `module.conf`, agrega el menú, borra el id antiguo
+  `myextension` y ejecuta `setup/installer.php` como `asterisk` en cada aplicación, que da acceso
+  al módulo a todos los grupos que no son administradores. Depende de
+  `tlania-framework (>= 5.0.0.31)` y `tlaniapbx (>= 2.12.0.27)`; recomienda `php8.4-soap`.
 - **PHP 8.5:** la API SOAP vuelve a cargar (constructores y métodos incompatibles con PHP 8
   corregidos); sin errores fatales si falta `qr_batch`, si falla la conexión a AMI o si faltan
   parámetros.
@@ -37,9 +41,19 @@ junto con los forks `framework`, `firstboot`, `config_helpers`, `tlaniaPBX`, `pb
   lleva un token CSRF, los números se validan estrictamente antes de llegar a AMI y el nombre
   del llamante se muestra escapado.
 
-**Pruebas:** `php tests/myext_test.php` y `bash tests/packaging_test.sh`. La capa de docker
-`myextension` (repositorio de trabajo) instala el RPM sobre la imagen de `system` para probarlo
-en vivo.
+**Pruebas:** `php tests/myext_test.php`, `TLANIA_DEB_DIR=<directorio con el .deb> bash
+tests/packaging_test.sh` y, como root con `tlaniapbx` instalado, `bash tests/deb_lifecycle_test.sh`
+(la CI aún no instala `tlaniapbx`, por eso esa prueba está en `.github/ci/skip` y el paquete en
+`.github/ci/noinstall`).
+
+Construcción e instalación en Debian 13
+----
+
+```sh
+sudo apt-get build-dep ./
+dpkg-buildpackage -us -uc -b
+sudo apt-get install ../tlania-my-extension_*_all.deb
+```
 
 License
 ----

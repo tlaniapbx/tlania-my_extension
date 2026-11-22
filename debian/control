@@ -1,0 +1,31 @@
+Source: tlania-my-extension
+Section: web
+Priority: optional
+Maintainer: Evert Daniel Romero Garrido <taniapbx@gmail.com>
+Build-Depends: debhelper-compat (= 13)
+Standards-Version: 4.7.2
+Rules-Requires-Root: no
+Homepage: https://github.com/tlaniapbx/tlania-my_extension
+Vcs-Browser: https://github.com/tlaniapbx/tlania-my_extension
+Vcs-Git: https://github.com/tlaniapbx/tlania-my_extension.git -b debian13
+
+Package: tlania-my-extension
+Architecture: all
+Depends: ${misc:Depends},
+         php-cli,
+         php8.4-cli,
+         php8.4-sqlite3,
+         tlania-config-helpers (>= 5.0.0.10),
+         tlania-framework (>= 5.0.0.31),
+         tlaniapbx (>= 2.12.0.27)
+Recommends: php8.4-soap
+Description: Self-service extension settings module of the Tlania web interface
+ Adds a self-service page for extension users to the Tlania web interface:
+ a user who logs in with an extension sets do not disturb, call forwarding, call waiting
+ and the voicemail of that extension, and reads its provisioning QR
+ code. The settings are written to the Asterisk database through the
+ Asterisk manager interface, with the device states the BLF keys use.
+ .
+ Every group other than administrator gets access to the page when the
+ module is applied. A SOAP endpoint offers the same settings to other
+ programs (php8.4-soap is recommended for it).

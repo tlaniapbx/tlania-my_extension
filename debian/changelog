@@ -1,0 +1,15 @@
+tlania-my-extension (5.0.0.7) trixie; urgency=medium
+
+  * First Debian package (Phase 15, T15.4c). Version 5.0.0.7 continues the
+    RPM numbering (last RPM: 5.0.0-6, decision D24); package name without
+    underscore (Debian policy), repository name unchanged.
+  * Menus and setup/installer.php through the tlania-framework dpkg trigger
+    (module.conf, D25): installer=always runs it as asterisk on every
+    apply, the legacy menu id myextension is removed by menu_obsolete. The
+    package no longer runs tlania-menumerge, tlania-menuremove or the
+    installer itself.
+  * Installer directory without version:
+    /usr/share/tlania/module_installer/tlania-my-extension.
+  * The Obsoletes/Provides of the old package names are dropped (R3).
+
+ -- Evert Daniel Romero Garrido <taniapbx@gmail.com>  Sun, 22 Nov 2026 05:39:30 -0600

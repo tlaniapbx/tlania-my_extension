@@ -1,0 +1,7 @@
+# packages the tests need
+shellcheck      # tests/packaging_test.sh (maintainer scripts)
+php8.4-cli      # php -l and the PHP tests
+php8.4-xml      # simplexml in the menu.xml check
+php8.4-sqlite3  # tests/myext_test.php (installer.php and acl.db through PDO)
+php8.4-mbstring # tests/myext_test.php (framework libraries)
+sqlite3         # tests/deb_lifecycle_test.sh (menu rows)
