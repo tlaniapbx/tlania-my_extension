@@ -21,9 +21,9 @@ Depends: ${misc:Depends},
 Recommends: php8.4-soap
 Description: Self-service extension settings module of the Tlania web interface
  Adds a self-service page for extension users to the Tlania web interface:
- a user who logs in with an extension sets do not disturb, call forwarding, call waiting
- and the voicemail of that extension, and reads its provisioning QR
- code. The settings are written to the Asterisk database through the
+ a user who logs in with an extension sets do not disturb, call forwarding,
+ call waiting and the voicemail of that extension, and reads its provisioning
+ QR code. The settings are written to the Asterisk database through the
  Asterisk manager interface, with the device states the BLF keys use.
  .
  Every group other than administrator gets access to the page when the
