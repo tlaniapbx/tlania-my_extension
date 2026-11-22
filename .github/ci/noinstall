@@ -1,1 +1,1 @@
-tlania-my-extension  # Depends: tlaniapbx, whose repository the deb13 workflow does not clone (parent gap)
+tlania-my-extension  # Depends: tlaniapbx; tlaniapbx Depends on tlania-asterisk and tlania-asterisk-odbc, which the deb13 workflow does not clone (parent gap: the tlaniaPBX, tlania-pbx and tlania-reports siblings it now clones cannot be installed without them)

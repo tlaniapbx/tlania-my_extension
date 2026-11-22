@@ -1,1 +1,1 @@
-tests/deb_lifecycle_test.sh  # needs tlaniapbx in CI (parent gap): run in a tlania/base:deb13 container
+# no skipped tests: tests/deb_lifecycle_test.sh runs as root (.github/ci/asroot) with a stand-in tlaniapbx
