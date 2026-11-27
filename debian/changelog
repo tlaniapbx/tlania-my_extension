@@ -1,3 +1,11 @@
+tlania-my-extension (5.0.0.9) trixie; urgency=medium
+
+  * Spanish translations for the "Close" and "Notice" labels of the My
+    Extension page. New test tests/lang_es_coverage_test.php fails when a
+    string the page passes to _tr() has no Spanish entry.
+
+ -- Evert Daniel Romero Garrido <taniapbx@gmail.com>  Fri, 27 Nov 2026 09:27:14 +0000
+
 tlania-my-extension (5.0.0.8) trixie; urgency=medium
 
   * Maintainer is the official project identity (FX-51); Homepage, Vcs and

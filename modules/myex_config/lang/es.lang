@@ -82,5 +82,7 @@ $arrLangModule=array(
 "Could not read the database configuration" => "No se pudo leer la configuración de la base de datos",
 "Error updating the Do Not Disturb device state" => "Error al actualizar el estado de dispositivo de No Molestar",
 "Error updating the Call Forward device state" => "Error al actualizar el estado de dispositivo del Desvío de Llamadas",
+"Close" => "Cerrar",
+"Notice" => "Aviso",
 );
 ?>
