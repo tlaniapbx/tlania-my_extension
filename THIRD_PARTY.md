@@ -8,6 +8,10 @@ from the files themselves; "not stated" means the bundled file does not say it.
 |---|---|---|---|
 | bootstrap-select (SnapAppointments) | 1.13.18 | MIT (header) | `modules/myex_config/themes/default/js/bootstrap-select.js`, `modules/myex_config/themes/default/css/bootstrap-select.css` |
 
+## Notes for review
+
+- **Images:** the UI icons and help screenshots are inherited Issabel/Elastix material with no per-file notice; their license is NOASSERTION (`media-inventory.csv` in tlania-distro) and `REUSE.toml` maps them to `LicenseRef-Tlania-Unresolved`.
+
 ## Cross-check
 
 The repository has no `LICENSE*` or `COPYING*` file other than the root `LICENSE`.
