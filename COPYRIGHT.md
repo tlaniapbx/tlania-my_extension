@@ -1,4 +1,4 @@
-# Copyright - tlania-my_extension
+# Copyright and authorship: tlania-my_extension
 
 Este documento no constituye asesoría legal ni una certificación de cumplimiento legal. Los datos
 provienen de las cabeceras de los archivos, de `NOTICE`, de `THIRD_PARTY.md` y del historial de git;
