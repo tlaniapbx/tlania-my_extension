@@ -18,12 +18,12 @@
 #
 # SPDX-FileCopyrightText: 2026 Evert Daniel Romero Garrido <tlaniapbx@gmail.com>
 # SPDX-License-Identifier: GPL-2.0-or-later
-# shellcheck disable=SC2016,SC2317,SC2034  # check() evaluates its condition text later, in eval (variables are read there)
-# Built .deb of tlania-my-extension (R2-R5, R9; T15.4c) plus static checks of the module
-# sources and setup/installer.php. Package checks read the package itself with dpkg-deb (no
-# spec parsing). Packages: $TLANIA_DEB_DIR (exported by .github/ci/deb13.sh). Fails, never
-# skips, when it is unset.
-# Usage: TLANIA_DEB_DIR=<dir with the .deb> bash tests/packaging_test.sh
+# shellcheck disable=SC2016,SC2317,SC2034  # check() evalúa el texto de su condición más tarde, con eval (ahí se leen las variables)
+# .deb construido de tlania-my-extension más verificaciones estáticas de las fuentes del módulo
+# y de setup/installer.php. Las verificaciones del paquete leen el propio paquete con dpkg-deb (sin
+# analizar el spec). Paquetes: $TLANIA_DEB_DIR (exportado por .github/ci/deb13.sh). Falla, nunca
+# omite, cuando no está definido.
+# Uso: TLANIA_DEB_DIR=<directorio con el .deb> bash tests/packaging_test.sh
 set -u
 top=$(cd "$(dirname "$0")/.." && pwd)
 INSTALLER=$top/setup/installer.php
@@ -36,7 +36,7 @@ check() { if eval "$2" >/dev/null 2>&1; then ok "$1"; else bad "$1"; fi; }
 finish() { echo "tests: pass=$pass fail=$fail"; [ "$fail" -eq 0 ]; exit $?; }
 shell_calls() { grep -Eq '(^|[^a-zA-Z_>:])(exec|system|passthru|shell_exec|popen|proc_open)[[:space:]]*\(|`' "$1"; }
 
-# --- menu.xml, installer.php and module sources (independent of the package) -------------------
+# --- menu.xml, installer.php y fuentes del módulo (independientes del paquete) -------------------
 check "menu.xml: well-formed" 'php -r "exit(simplexml_load_file(\$argv[1]) === false ? 1 : 0);" "$top/menu.xml"'
 check "menu.xml: declares myex_config under my_extension" 'grep -Eq "menuid=\"myex_config\"[^>]*parent=\"my_extension\"" "$top/menu.xml"'
 check "installer: no shell execution functions" '! shell_calls "$INSTALLER"'
@@ -53,7 +53,7 @@ while IFS= read -r f; do
     check "php -l ${f#"$top"/}" 'php -l "$f"'
 done < <(find "$top/modules" "$top/setup" "$top/tests" -name '*.php' -o -name '*.lang' | sort)
 
-# --- the built package -------------------------------------------------------------------------
+# --- el paquete construido -------------------------------------------------------------------------
 P=tlania-my-extension
 [ -n "${TLANIA_DEB_DIR:-}" ] || { bad "TLANIA_DEB_DIR names the directory of the built packages"; finish; }
 ver=$(dpkg-parsechangelog -l "$top/debian/changelog" -S Version 2>/dev/null)
@@ -66,7 +66,7 @@ has()   { awk '{ print $3 }' "$T/list" | grep -qx "$1"; }
 field() { dpkg-deb -f "$deb" "$1"; }
 inst=/usr/share/tlania/module_installer/$P
 
-# control fields (D24, R2, R3)
+# campos de control
 check "version continues the RPM line (5.0.0-6 -> 5.0.0.7 or later)" 'dpkg --compare-versions "$ver" ge 5.0.0.7'
 check "changelog distribution trixie" '[ "$(dpkg-parsechangelog -l "$top/debian/changelog" -S Distribution)" = trixie ]'
 check "source format 3.0 (native)" '[ "$(cat "$top/debian/source/format")" = "3.0 (native)" ]'
@@ -81,7 +81,7 @@ check "Depends: tlania-framework (>= 5.0.0.31) (corrected module trigger)" 'grep
 check "Depends: tlaniapbx (>= 2.12.0.27) (AGI_AsteriskManager)" 'grep -q "tlaniapbx (>= 2.12.0.27)" <<< "$dep"'
 check "php8.4-soap only recommended (SOAP endpoint)" 'tr "," "\n" <<< "$(field Recommends)" | grep -qE "^ *php8.4-soap\$" && ! grep -q soap <<< "$dep"'
 
-# contents (R7, R9, D25)
+# contenido
 check "installer directory without version: menu.xml, module.conf, setup/installer.php" \
     'has "$inst/menu.xml" && has "$inst/module.conf" && has "$inst/setup/installer.php"'
 check "module files under /var/www/html/modules/myex_config" 'has /var/www/html/modules/myex_config/index.php'
@@ -98,7 +98,7 @@ check "no executable file (PHP run by php-fpm or php, data files)" '! awk "\$1 ~
 check "no conffiles" '[ ! -s "$T/ctl/conffiles" ]'
 check "no triggers file (a module never declares interest, R5)" '[ ! -e "$T/ctl/triggers" ]'
 
-# maintainer scripts (R4, R5): only the postrm purge request
+# scripts de mantenedor: solo la solicitud de purga de postrm
 check "no postinst/prerm of its own (debhelper adds none either)" '[ ! -e "$T/ctl/postinst" ] && [ ! -e "$T/ctl/prerm" ]'
 for s in preinst postinst prerm postrm; do
     [ -f "$T/ctl/$s" ] || continue

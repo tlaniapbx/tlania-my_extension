@@ -18,15 +18,15 @@
 #
 # SPDX-FileCopyrightText: 2026 Evert Daniel Romero Garrido <tlaniapbx@gmail.com>
 # SPDX-License-Identifier: GPL-2.0-or-later
-# shellcheck disable=SC2016,SC2317,SC2034  # check() evaluates its condition text later, in eval (variables are read there)
-# Installed tlania-my-extension and its dpkg lifecycle (T15.4c Verify, D25, D40): the
-# tlania-framework pass created the menu rows and ran setup/installer.php as asterisk (the page
-# granted to the non-administrator groups); remove takes the rows out and keeps acl.db data; a
-# reinstall runs "update", never "install"; purge deletes the module record. Runs as root with
-# the built package in $TLANIA_DEB_DIR (.github/ci/asroot: the deb13 CI runs it after installing
-# tlania-framework and tlania-config-helpers); tlaniapbx is replaced by an empty stand-in package
-# when not installed; leaves the package installed again.
-# Usage: TLANIA_DEB_DIR=<dir with the .deb> bash tests/deb_lifecycle_test.sh
+# shellcheck disable=SC2016,SC2317,SC2034  # check() evalúa el texto de su condición más tarde, con eval (ahí se leen las variables)
+# tlania-my-extension instalado y su ciclo de vida de dpkg: la fase de
+# tlania-framework creó las filas de menú y ejecutó setup/installer.php como asterisk (la página
+# otorgada a los grupos distintos de administrator); remove retira las filas y conserva los datos de acl.db; una
+# reinstalación ejecuta "update", nunca "install"; purge elimina el registro del módulo. Se ejecuta como root con
+# el paquete construido en $TLANIA_DEB_DIR (.github/ci/asroot: la CI deb13 lo ejecuta después de instalar
+# tlania-framework y tlania-config-helpers); tlaniapbx se sustituye por un paquete vacío
+# cuando no está instalado; deja el paquete instalado de nuevo.
+# Uso: TLANIA_DEB_DIR=<directorio con el .deb> bash tests/deb_lifecycle_test.sh
 set -u
 top=$(cd "$(dirname "$0")/.." && pwd)
 pass=0; fail=0
@@ -42,9 +42,9 @@ ver=$(dpkg-parsechangelog -l "$top/debian/changelog" -S Version)
 deb=${TLANIA_DEB_DIR:-}/${P}_${ver}_all.deb
 [ -f "$deb" ] || { bad "built package $deb (TLANIA_DEB_DIR)"; finish; }
 T=$(mktemp -d)
-# stand-ins for the Tlania packages this test does not exercise (the module pass does not need
-# them): installed unless the package is already installed; tlaniapbx Depends on tlania-asterisk,
-# which the deb13 workflow does not build, so the CI job installs neither (.github/ci/noinstall)
+# paquetes de sustitución para los paquetes de Tlania que esta prueba no ejercita (la fase de módulos no los
+# necesita): se instalan salvo que el paquete ya esté instalado; tlaniapbx depende (Depends) de tlania-asterisk,
+# que el flujo deb13 no construye, por lo que el trabajo de CI no instala ninguno de los dos (.github/ci/noinstall)
 stub() { # <package> <version>
     dpkg-query -W -f='${Status}' "$1" 2>/dev/null | grep -q 'ok installed' && return 0
     mkdir -p "$T/stub-$1/DEBIAN"
@@ -59,7 +59,7 @@ status() { dpkg-query -W -f='${db:Status-Status}' "$P" 2>/dev/null; }
 cleanup() { [ "$(status)" = installed ] || dpkg -i "$deb" >/dev/null 2>&1; rm -rf "$T"; }
 trap cleanup EXIT
 
-# tlania-menuremove needs the profile tables of tlania-system (not installed here; guide 6.4)
+# tlania-menuremove necesita las tablas de perfiles de tlania-system (no instalado aquí)
 if [ -z "$(sqlite3 /var/www/db/acl.db "select name from sqlite_master where name='acl_user_profile'")" ]; then
     runuser -u asterisk -- sqlite3 /var/www/db/acl.db "CREATE TABLE IF NOT EXISTS acl_profile_properties (id_profile INTEGER NOT NULL,
         property VARCHAR(32) NOT NULL, value VARCHAR(256), PRIMARY KEY (id_profile, property));
@@ -82,7 +82,7 @@ check "module record = installed version" '[ "$(cat "$STATE/$P.version")" = "$ve
 check "tlania-module-sync --check exits 0" 'tlania-module-sync --check >/dev/null'
 check "module files root-owned and not writable by the web user" '[ "$(stat -c "%U:%G %a" /var/www/html/modules/myex_config/index.php)" = "root:root 644" ]'
 
-# a legacy menu row of old builds: menu_obsolete deletes it on the next apply
+# una fila de menú heredada de construcciones antiguas: menu_obsolete la elimina en la siguiente aplicación
 runuser -u asterisk -- sqlite3 /var/www/db/menu.db "insert into menu (id, IdParent, Link, Name, Type) values ('myextension', '', '', 'My Extension (old build)', 'module')"
 check "seeded the legacy menu id myextension" '[ "$(menu myextension)" = 1 ]'
 
