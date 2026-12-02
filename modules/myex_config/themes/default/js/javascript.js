@@ -24,8 +24,8 @@ $(document).ready(
       if($('.selectpickeradd option[value="'+window.location.host+'"]').length==0) {
           $('.selectpickeradd').append(hostoption);
       }
-      // bootstrap-select >= 1.13 sanitizes data-content; the add-hostname row is
-      // static markup of this module (input + inline handlers), so keep it as is.
+      // bootstrap-select >= 1.13 sanea data-content; la fila de agregar nombre de host es
+      // marcado estático de este módulo (input + manejadores en línea), así que se conserva tal cual.
       $('.selectpickeradd').append(divider).append(addoption).selectpicker({ sanitize: false });
 
 

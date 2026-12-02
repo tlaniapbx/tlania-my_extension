@@ -24,7 +24,7 @@
  * Prueba de regresión del port del módulo my_extension (PHP 8.5, Asterisk 24,
  * paridad con tlaniaPBX, instalador del paquete EL10).
  *
- * Covered:
+ * Cubre:
  *  - libs/paloSantoMyExtension.class.php: escrituras en astdb más los estados de dispositivo
  *    que establecen donotdisturb_set() / callforward_set_number() de tlaniaPBX
  *    (Custom:DND<ext>, Custom:DEVDND<dev>, Custom:CF<ext>, Custom:DEVCF<dev>),
@@ -236,7 +236,7 @@ function same_set(array $a, array $b)
     return $a == $b;
 }
 
-/* ------------------------------------------------------------ environment */
+/* ------------------------------------------------------------ entorno */
 
 if (!is_dir($framework)) {
     check("framework checkout found at $framework", FALSE, 'set MYEXT_FRAMEWORK');
