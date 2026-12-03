@@ -1,13 +1,13 @@
 #!/bin/sh
 # postrm de tlania-my-extension. remove y upgrade conservan todas las bases de datos y archivos
-# (la fase del framework retira los menús al remover). Al purgar (purge) se solicita a la fase del framework concluir
+# (el procesamiento de módulos del framework retira los menús al remover). Al purgar (purge) se solicita al procesamiento de módulos del framework concluir
 # el registro del módulo; el módulo no tiene una base de datos propia (sus ajustes residen en la
 # base de datos de Asterisk). No se asume que haya nada más instalado aquí.
 set -e
 
 case "$1" in
     purge)
-        # solicitud de purga para la fase del framework tlania-framework (los datos se eliminan solo al purgar)
+        # solicitud de purga para el procesamiento de módulos de tlania-framework (los datos se eliminan solo al purgar)
         if [ -d /var/lib/tlania/modules ]; then
             : > /var/lib/tlania/modules/tlania-my-extension.purge
             if command -v dpkg-trigger >/dev/null; then
