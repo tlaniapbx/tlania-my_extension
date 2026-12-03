@@ -266,7 +266,7 @@ function saveNewMyExtension($smarty, $module_name, $local_templates_dir, $arrCon
             $enableCW       = getParameter("call_waiting");
             $enableCF       = getParameter("call_forward");
             $enableCFU      = getParameter("call_forward_U");
-            $enableCFB      = getParameter("call_forward_B");//return on or off
+            $enableCFB      = getParameter("call_forward_B");//devuelve on u off
             $phoneNumberCF  = trim((string)getParameter("phone_number_CF"));//is a number !!
             $phoneNumberCFU = trim((string)getParameter("phone_number_CFU"));
             $phoneNumberCFB = trim((string)getParameter("phone_number_CFB"));
