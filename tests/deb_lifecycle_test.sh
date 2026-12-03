@@ -42,7 +42,7 @@ ver=$(dpkg-parsechangelog -l "$top/debian/changelog" -S Version)
 deb=${TLANIA_DEB_DIR:-}/${P}_${ver}_all.deb
 [ -f "$deb" ] || { bad "built package $deb (TLANIA_DEB_DIR)"; finish; }
 T=$(mktemp -d)
-# paquetes de sustitución para los paquetes de Tlania que esta prueba no ejercita (la fase de módulos no los
+# paquetes de sustitución para los paquetes de Tlania que esta prueba no ejercita (el procesamiento de módulos no los
 # necesita): se instalan salvo que el paquete ya esté instalado; tlaniapbx depende (Depends) de tlania-asterisk,
 # que el flujo deb13 no construye, por lo que el trabajo de CI no instala ninguno de los dos (.github/ci/noinstall)
 stub() { # <package> <version>
