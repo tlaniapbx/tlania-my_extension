@@ -6,12 +6,13 @@
 <body>
 <h1>{$node_name}</h1>
 
-<p>La pantalla «Mi Extensión» le permite ajustar usted mismo su extensión: No Molestar, llamada en espera, desvíos de llamada y grabación de llamadas. Para usarla, su usuario de Tlania debe tener una extensión asignada; si no la tiene, la pantalla se lo indica y debe pedírsela al administrador.</p>
+<p>La pantalla «Ajustes», del menú «Mi extensión», le permite ajustar usted mismo su extensión: No Molestar, llamada en espera, desvíos de llamada y grabación de llamadas.</p>
+<p>Para usarla, su usuario de Tlania debe tener una extensión asignada. Si no la tiene, la pantalla solo muestra el aviso de la figura 1. Un administrador puede asignarla con el enlace del aviso o en «Sistema &gt; Usuarios &gt; Usuarios», en el campo «Extensión» del usuario; si usted no es administrador, pídale que lo haga.</p>
 
 <div class="hlp_figures"><img src="../modules/{$node_id}/images/es_hlp_myex_config.png" border="0" />
 <p>Figura 1</p></div>
 <br />
-<p>Las opciones están en pestañas. Cambie lo que necesite y pulse «Guardar Configuración». Descripción de cada opción:</p>
+<p>Cuando su usuario ya tiene una extensión, la pantalla muestra sus opciones en pestañas. Cambie lo que necesite y pulse «Guardar Configuración». Descripción de cada opción:</p>
 <br />
 <h2>General</h2>
 <table class="inline">
