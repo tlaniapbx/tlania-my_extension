@@ -20,7 +20,6 @@ SPDX-License-Identifier = "MIT"
 path = [
   "docs/images/cenefa-greca-escalonada-01.webp",
   "docs/images/tlania-logo.webp",
-  "modules/myex_config/images/es_hlp_myex_config.png",
   "modules/myex_config/images/hlp_myex_config.png",
   "modules/myex_config/images/uk_hlp_myex_config1.png",
   "modules/myex_config/images/uk_hlp_myex_config2.png",
@@ -98,3 +97,14 @@ path = [
 ]
 precedence = "closest"
 SPDX-License-Identifier = "GPL-2.0-only"
+
+# Capturas de la ayuda integrada en español (es_hlp_*): recortes de las capturas de pantalla de Tlania
+# del manual y de la guía de capacitación (tlania-docs, docs/manual/img/ui y docs/capacitacion/img/pasos).
+# Obra original de Tlania; sustituyen a las capturas heredadas.
+[[annotations]]
+path = [
+  "modules/myex_config/images/es_hlp_myex_config.png",
+]
+precedence = "closest"
+SPDX-FileCopyrightText = "2026 Evert Daniel Romero Garrido <tlaniapbx@gmail.com>"
+SPDX-License-Identifier = "GPL-2.0-or-later"
