@@ -6,39 +6,65 @@
 <body>
 <h1>{$node_name}</h1>
 
-<p>La opción “Mi Extensión" permite habilitar y deshabilitar las opciones de llamada en espera, desvío de llamadas y monitoreo de llamadas para su extensión.</p>
+<p>La pantalla «Mi Extensión» le permite ajustar usted mismo su extensión: No Molestar, llamada en espera, desvíos de llamada y grabación de llamadas. Para usarla, su usuario de Tlania debe tener una extensión asignada; si no la tiene, la pantalla se lo indica y debe pedírsela al administrador.</p>
 
 <div class="hlp_figures"><img src="../modules/{$node_id}/images/es_hlp_myex_config.png" border="0" />
 <p>Figura 1</p></div>
 <br />
-<p>Seleccione las opciones que desea habilitar o deshabilitar y luego haga click en el botón "Guardar Configuración". A continuación una breve descripción de cada opción:</p>
+<p>Las opciones están en pestañas. Cambie lo que necesite y pulse «Guardar Configuración». Descripción de cada opción:</p>
 <br />
+<h2>General</h2>
 <table class="inline">
     <tr>
-        <th>Nombre</th><th>Descripción</th>
+        <th>Opción</th><th>Descripción</th>
     </tr>
     <tr>
-        <td>No Molestar</td><td>Esta opción impide la recepción de llamadas.</td>
+        <td>No Molestar</td><td>Si está habilitado, su extensión no recibe llamadas.</td>
     </tr>
     <tr>
-        <td>Llamada en Espera</td><td>Habilita la opción de llamada en espera.</td>
-    </tr>
-    <tr>
-        <td>Desviar Llamada</td><td>Redirecciona la llamada hacia otra extensión.</td>
-    </tr>
-    <tr>
-        <td>Desviar Llamada en caso de Indisponibilidad</td><td>Redirecciona la llamada hacia otra extensión si su extensión no está disponible.</td>
-    </tr>
-    <tr>
-        <td>Desviar Llamada en caso de Ocupado</td><td>Redirecciona la llamada hacia otra extensión si su extensión está ocupada.</td>
-    </tr>
-    <tr>
-        <td>Grabar Llamada Entrante</td><td>Selecciona el comportamiento de la grabación de llamadas entrantes.</td>
-    </tr>
-    <tr>
-        <td>Grabar Llamada Saliente</td><td>Selecciona el comportamiento de la grabación de llamadas salientes.</td>
+        <td>Llamada en Espera</td><td>Si está habilitado, puede recibir una segunda llamada mientras habla; escuchará un tono de aviso.</td>
     </tr>
 </table>
+<br />
+<h2>Desvíos</h2>
+<p>Marque la casilla del desvío que quiere usar y escriba el número de teléfono o la extensión a donde se enviarán las llamadas.</p>
+<table class="inline">
+    <tr>
+        <th>Opción</th><th>Descripción</th>
+    </tr>
+    <tr>
+        <td>Desviar Llamada</td><td>Envía todas sus llamadas al número indicado.</td>
+    </tr>
+    <tr>
+        <td>Desviar Llamada en caso de Indisponibilidad</td><td>Envía la llamada al número indicado cuando su extensión no contesta o no está conectada.</td>
+    </tr>
+    <tr>
+        <td>Desviar Llamada en caso de Ocupado</td><td>Envía la llamada al número indicado cuando su extensión está ocupada.</td>
+    </tr>
+</table>
+<br />
+<h2>Grabación</h2>
+<p>Para cada tipo de llamada elija «Siempre» (se graba), «Nunca» (no se graba) o «Indistinto» (se graba solo si la otra parte de la llamada lo tiene configurado).</p>
+<table class="inline">
+    <tr>
+        <th>Opción</th><th>Descripción</th>
+    </tr>
+    <tr>
+        <td>Llamadas externas entrantes / salientes</td><td>Grabación de las llamadas que recibe de fuera o que hace hacia fuera de la empresa.</td>
+    </tr>
+    <tr>
+        <td>Llamadas internas entrantes / salientes</td><td>Grabación de las llamadas entre extensiones.</td>
+    </tr>
+    <tr>
+        <td>Grabación bajo demanda</td><td>Si está habilitada, puede iniciar o detener la grabación durante una llamada marcando un código desde su teléfono.</td>
+    </tr>
+    <tr>
+        <td>Prioridad de grabación</td><td>Valor de 0 a 20 que se ajusta con la barra. Si en una llamada hay reglas de grabación distintas, se aplica la de mayor prioridad.</td>
+    </tr>
+</table>
+<br />
+<h2>Código QR</h2>
+<p>Si el módulo de códigos QR está instalado, puede elegir el modelo de su teléfono («Modelo de Teléfono») y la dirección del servidor («Dirección IP/Host del servidor Tlania») y pulsar «Mostrar Código QR». Al leer el código con su teléfono, este se configura con los datos de su extensión.</p>
 <br />
 </body>
 </html>
