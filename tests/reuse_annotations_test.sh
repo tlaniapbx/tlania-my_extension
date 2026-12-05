@@ -109,6 +109,10 @@ if REPO_LICENSE:
     check(f"D-B: {len(deb)} Debian packaging files resolve to {REPO_LICENSE} held by Tlania", deb and not bad,
           [f"{f}: {resolved(f)}" for f in bad])
 
+uncovered = [f for f in files if not IGNORED.search(f) and os.path.getsize(f) and not own_tag(f) and not resolved(f)[0]]
+check(f"every file carries its own SPDX tag or a REUSE.toml license annotation ({len(uncovered)} uncovered)",
+      not uncovered, uncovered)
+
 ids = set()
 for rxs, l, c in rules:
     if l: ids |= set(re.findall(r"[A-Za-z0-9.+-]+(?:-[A-Za-z0-9.+-]+)*", l)) - {"AND", "OR", "WITH"}
