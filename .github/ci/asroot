@@ -1,1 +1,1 @@
-tests/deb_lifecycle_test.sh  # installs, removes and purges the built package (dpkg as root)
+tests/deb_lifecycle_test.sh  # instala, remueve y purga el paquete construido (dpkg como root)
