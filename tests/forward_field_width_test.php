@@ -23,7 +23,7 @@
 /*
  * Mi extensión › Ajustes › Desvíos: los tres campos de número medían 190 px fijos y el texto que
  * muestran sin número configurado («Escriba un número de teléfono aquí») se cortaba en
- * «Escriba un número de tel» (validación beta.1, MX-3).
+ * «Escriba un número de tel».
  * Reglas:
  *   - Cada campo de número de desvío es al menos tan ancho, en caracteres (ch), como el texto
  *     en español que muestra, y no se sale de su columna (max-width: 100%).
