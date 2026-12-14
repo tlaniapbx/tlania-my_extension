@@ -22,8 +22,8 @@
  */
 /*
  * Ortografía de los catálogos de Mi extensión.
- * A-13 (recorrido de alpha.6): las opciones de No Molestar y Llamada en Espera decían «Desabilitado»; lo
- * correcto es «Deshabilitado» (como ya se corrigió en Vacaciones, COR-003). Se revisan todos los catálogos
+ * Las opciones de No Molestar y Llamada en Espera decían «Desabilitado»; lo
+ * correcto es «Deshabilitado» (como ya se corrigió en Vacaciones). Se revisan todos los catálogos
  * del módulo, no solo el español.
  *
  * Uso: php tests/spanish_spelling_test.php   (MYEXT_REPO=<copia> para probar otro árbol)
